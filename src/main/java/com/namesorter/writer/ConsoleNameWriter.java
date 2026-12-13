@@ -2,7 +2,6 @@ package com.namesorter.writer;
 
 import java.io.IOException;
 import java.io.PrintStream;
-import java.util.List;
 import com.namesorter.model.PersonName;
 
 /**
@@ -24,7 +23,7 @@ public class ConsoleNameWriter implements NameWriter {
     }
 
     @Override
-    public void write(List<PersonName> names)
+    public void write(Iterable<PersonName> names)
             throws IOException {
 
         for (PersonName person : names) {

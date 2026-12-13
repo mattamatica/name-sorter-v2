@@ -2,36 +2,75 @@ package com.namesorter.service;
 
 import com.namesorter.model.InvalidName;
 import com.namesorter.model.PersonName;
+import com.namesorter.model.Whitespace;
+import com.namesorter.reader.LineSource;
 
-import java.util.List;
+import java.io.IOException;
+import java.util.function.Consumer;
 
-/** The result of parsing input lines: the valid names and the lines that were not valid. */
-public class ParsedNames {
+/**
+ * The valid names in some input lines, given one at a time, with counts of what was read.
+ *
+ * <p>The counts are complete once {@link #next()} has returned {@code null}.
+ */
+public class ParsedNames implements NameSource {
 
-    private final int lineCount;
-    private final List<PersonName> validNames;
-    private final List<InvalidName> invalidNames;
+    private final LineSource lines;
+    private final Consumer<InvalidName> onInvalid;
 
-    public ParsedNames(
-            int lineCount,
-            List<PersonName> validNames,
-            List<InvalidName> invalidNames) {
+    private long lineCount;
+    private long validCount;
+    private long invalidCount;
 
-        this.lineCount = lineCount;
-        this.validNames = List.copyOf(validNames);
-        this.invalidNames = List.copyOf(invalidNames);
+    ParsedNames(LineSource lines, Consumer<InvalidName> onInvalid) {
+        this.lines = lines;
+        this.onInvalid = onInvalid;
     }
 
-    /** The number of input lines, blank lines included. */
-    public int getLineCount() {
+    @Override
+    public PersonName next() throws IOException {
+
+        String line;
+
+        while ((line = lines.readLine()) != null) {
+
+            lineCount++;
+
+            String name = Whitespace.strip(line);
+
+            if (name.isEmpty()) {
+                continue;
+            }
+
+            try {
+
+                PersonName person = new PersonName(name);
+
+                validCount++;
+
+                return person;
+
+            } catch (IllegalArgumentException e) {
+
+                invalidCount++;
+
+                onInvalid.accept(new InvalidName(lineCount, name, e.getMessage()));
+            }
+        }
+
+        return null;
+    }
+
+    /** The number of lines read so far, blank lines included. */
+    public long getLineCount() {
         return lineCount;
     }
 
-    public List<PersonName> getValidNames() {
-        return validNames;
+    public long getValidCount() {
+        return validCount;
     }
 
-    public List<InvalidName> getInvalidNames() {
-        return invalidNames;
+    public long getInvalidCount() {
+        return invalidCount;
     }
 }

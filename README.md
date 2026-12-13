@@ -37,7 +37,7 @@ replacing the file if it exists. To write a different file, give its name as a s
   are both accepted. A file in another encoding is refused with a clear message.
 - Blank lines are skipped.
 - A line that is not a valid name (one word only, or more than three given names) is reported
-  with its line number and left out. The other names are still sorted.
+  with its line number, as soon as it is read, and left out. The other names are still sorted.
 - Standard output holds only the sorted names. The invalid lines, a short summary and any errors
   go to standard error.
 - Names are written as they were read, without spaces at the start or end of the line. The
@@ -48,6 +48,16 @@ replacing the file if it exists. To write a different file, give its name as a s
 | 0         | The names were sorted                                            |
 | 1         | Wrong arguments, or the output file is the input file            |
 | 2         | The input could not be read, or the output could not be written  |
+
+## Large lists
+
+The input does not have to fit in memory. Up to 100,000 names are sorted in memory. A longer list
+is sorted in chunks of 100,000 names: each sorted chunk is written to a temporary file in the
+system's temporary directory, and the files are merged as the output is written. The temporary
+files need about as much disk space as the input, and they are deleted at the end.
+
+For example, a 5-million-name file (98 MB) sorts with `java -Xmx64m`, a 64 MB heap. Without
+chunks, it needed about 3.7 GB.
 
 The brief's example input has `Vaugh Lewis` but its expected output has `Vaughn Lewis`. This looks
 like a typo in the brief, so `common/unsorted-names-list.txt` uses `Vaughn Lewis` to keep the input
@@ -72,10 +82,12 @@ touching the others:
 
 | Step     | Package   | Classes                                                                |
 |----------|-----------|------------------------------------------------------------------------|
-| Read     | `reader`  | `NameReader` (interface), `FileNameReader`                             |
-| Validate | `service` | `NameParser` turns lines into names and collects the invalid lines (`ParsedNames`) |
-| Sort     | `service` | `NameSorter`, using the order defined by `NameOrder` (a `KeyedOrder`, which is a `Comparator`) |
+| Read     | `reader`  | `NameReader` (interface) opens a `LineSource`, which gives one line at a time; `FileNameReader` |
+| Validate | `service` | `NameParser` returns `ParsedNames`, which gives one valid name at a time and reports invalid lines |
+| Sort     | `service` | `ExternalNameSorter` sorts chunks with `NameSorter`, and merges them from temporary files (`SortedRuns`) if there is more than one. The order is `NameOrder` (a `KeyedOrder`, which is a `Comparator`) |
 | Write    | `writer`  | `NameWriter` (interface), `ConsoleNameWriter`, `FileNameWriter`, and `CompositeNameWriter` to send to both |
+
+No step holds the whole list: each one takes names from the step before as it needs them.
 
 `model.PersonName` is the name itself: it splits the text into given names and a last name, and
 rejects names with the wrong number of parts. It does not know how names are sorted, so a new
@@ -84,6 +96,11 @@ order needs only a new `Comparator`. `model.InvalidName` records a rejected line
 accents. Building a key costs more than comparing two, so `NameSorter` builds one key per name
 before it sorts, instead of two for every comparison. This makes a sort of a million names about
 five times faster. `NameOrder` keeps no state, so one instance can be shared between threads.
+
+`ExternalNameSorter` is an external merge sort. When a merge would open more than 64 files, groups
+of files are first merged into longer ones, so the program stays below the operating system's
+limit on open files. When two names are equal in the order, the one from the earlier chunk comes
+first, so the result is the same as an in-memory sort of the whole list.
 
 `app.NameSorterApp` connects the steps and holds `main`.
 
@@ -101,11 +118,12 @@ From the repository root:
 | `PersonNameTest`                           | Parsing names, and name equality                    |
 | `NameOrderTest`                            | The sort order between two names                    |
 | `NameParserTest`                           | Blank lines, invalid lines and their line numbers   |
-| `NameSorterTest`                           | Sorting lists                                       |
+| `NameSorterTest`                           | Sorting lists in memory                             |
+| `ExternalNameSorterTest`                   | Sorting in chunks with temporary files: the same result as in memory, a stable merge, and deleting the files |
 | `SampleListsTest`                          | Sorts the lists in `common/` and compares them, line by line, with the expected lists (including a 1,164-name list) |
 | `FileNameReaderTest`                       | Reading files, missing files, directories           |
 | `ConsoleNameWriterTest`, `FileNameWriterTest`, `CompositeNameWriterTest` | The writers               |
-| `NameSorterAppTest`                        | The whole run: exit codes and reported errors       |
+| `NameSorterAppTest`                        | The whole run: exit codes, reported errors, and a list sorted in chunks |
 
 ## Continuous integration
 

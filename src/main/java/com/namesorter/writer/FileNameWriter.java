@@ -8,7 +8,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
-import java.util.List;
 import java.util.UUID;
 import com.namesorter.model.PersonName;
 
@@ -30,7 +29,7 @@ public class FileNameWriter implements NameWriter {
     }
 
     @Override
-    public void write(List<PersonName> names)
+    public void write(Iterable<PersonName> names)
             throws IOException {
 
         if (Files.isDirectory(filePath)) {
@@ -58,7 +57,7 @@ public class FileNameWriter implements NameWriter {
         }
     }
 
-    private static void writeLines(Path file, List<PersonName> names)
+    private static void writeLines(Path file, Iterable<PersonName> names)
             throws IOException {
 
         try (BufferedWriter out = Files.newBufferedWriter(file, StandardCharsets.UTF_8)) {

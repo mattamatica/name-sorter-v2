@@ -1,13 +1,14 @@
 package com.namesorter.model;
 
+/** A line that is not a valid name, with its 1-based line number and the reason. */
 public class InvalidName {
 
-    private final int lineNumber;
+    private final long lineNumber;
     private final String name;
     private final String reason;
 
     public InvalidName(
-            int lineNumber,
+            long lineNumber,
             String name,
             String reason) {
         this.lineNumber = lineNumber;
@@ -15,7 +16,7 @@ public class InvalidName {
         this.reason = reason;
     }
 
-    public int getLineNumber() {
+    public long getLineNumber() {
         return lineNumber;
     }
 

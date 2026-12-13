@@ -2,56 +2,61 @@ package com.namesorter.service;
 
 import com.namesorter.model.InvalidName;
 import com.namesorter.model.PersonName;
+import com.namesorter.reader.LineSource;
 
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class NameParserTest {
 
     private final NameParser parser = new NameParser();
 
-    @Test
-    void shouldParseEveryValidLine() {
+    private final List<InvalidName> invalid = new ArrayList<>();
 
-        ParsedNames parsed = parser.parse(
-                List.of("Janet Parsons", "Adonis Julius Archer"));
+    @Test
+    void shouldParseEveryValidLine() throws IOException {
+
+        ParsedNames parsed = parse("Janet Parsons", "Adonis Julius Archer");
 
         assertEquals(
                 List.of("Janet Parsons", "Adonis Julius Archer"),
-                fullNames(parsed.getValidNames()));
+                fullNames(parsed));
 
-        assertTrue(parsed.getInvalidNames().isEmpty());
+        assertEquals(2, parsed.getValidCount());
+        assertTrue(invalid.isEmpty());
     }
 
     @Test
-    void shouldSkipBlankLinesButCountThem() {
+    void shouldSkipBlankLinesButCountThem() throws IOException {
 
-        ParsedNames parsed = parser.parse(
-                List.of("Janet Parsons", "", "   ", "Leo Gardner"));
+        ParsedNames parsed = parse("Janet Parsons", "", "   ", "Leo Gardner");
+
+        assertEquals(List.of("Janet Parsons", "Leo Gardner"), fullNames(parsed));
 
         assertEquals(4, parsed.getLineCount());
-        assertEquals(2, parsed.getValidNames().size());
-        assertTrue(parsed.getInvalidNames().isEmpty());
+        assertEquals(2, parsed.getValidCount());
+        assertEquals(0, parsed.getInvalidCount());
     }
 
     @Test
-    void shouldReportInvalidLinesWithLineNumbersAndContinue() {
+    void shouldReportInvalidLinesWithLineNumbersAndContinue() throws IOException {
 
-        ParsedNames parsed = parser.parse(List.of(
+        ParsedNames parsed = parse(
                 "Janet Parsons",
                 "Cher",
                 "Leo Gardner",
-                "One Two Three Four Five"));
+                "One Two Three Four Five");
 
-        assertEquals(2, parsed.getValidNames().size());
+        assertEquals(List.of("Janet Parsons", "Leo Gardner"), fullNames(parsed));
 
-        List<InvalidName> invalid = parsed.getInvalidNames();
-
+        assertEquals(2, parsed.getInvalidCount());
         assertEquals(2, invalid.size());
 
         assertEquals(2, invalid.get(0).getLineNumber());
@@ -61,29 +66,51 @@ class NameParserTest {
     }
 
     @Test
-    void shouldParseNothingFromNoLines() {
+    void shouldReportAnInvalidLineAsSoonAsItIsRead() throws IOException {
 
-        ParsedNames parsed = parser.parse(List.of());
+        ParsedNames parsed = parse("Cher", "Janet Parsons", "Madonna");
 
-        assertEquals(0, parsed.getLineCount());
-        assertTrue(parsed.getValidNames().isEmpty());
-        assertTrue(parsed.getInvalidNames().isEmpty());
+        assertEquals("Janet Parsons", parsed.next().getFullName());
+
+        // "Madonna" has not been read yet.
+        assertEquals(1, invalid.size());
+        assertEquals("Cher", invalid.get(0).getName());
     }
 
     @Test
-    void shouldTreatALineOfOnlyUnicodeSpacesAsBlank() {
+    void shouldParseNothingFromNoLines() throws IOException {
 
-        ParsedNames parsed = parser.parse(
-                List.of("Janet Parsons", " 　", "Leo Gardner"));
+        ParsedNames parsed = parse();
 
-        assertEquals(2, parsed.getValidNames().size());
-        assertTrue(parsed.getInvalidNames().isEmpty());
+        assertNull(parsed.next());
+        assertEquals(0, parsed.getLineCount());
+        assertEquals(0, parsed.getValidCount());
+        assertTrue(invalid.isEmpty());
     }
 
-    private static List<String> fullNames(List<PersonName> names) {
+    @Test
+    void shouldTreatALineOfOnlyUnicodeSpacesAsBlank() throws IOException {
 
-        return names.stream()
-                .map(PersonName::getFullName)
-                .collect(Collectors.toList());
+        ParsedNames parsed = parse("Janet Parsons", "\u00A0\u3000", "Leo Gardner");
+
+        assertEquals(2, fullNames(parsed).size());
+        assertTrue(invalid.isEmpty());
+    }
+
+    private ParsedNames parse(String... lines) {
+        return parser.parse(LineSource.of(List.of(lines)), invalid::add);
+    }
+
+    private static List<String> fullNames(ParsedNames parsed) throws IOException {
+
+        List<String> names = new ArrayList<>();
+
+        PersonName name;
+
+        while ((name = parsed.next()) != null) {
+            names.add(name.getFullName());
+        }
+
+        return names;
     }
 }

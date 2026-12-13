@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -36,7 +37,7 @@ class FileNameReaderTest {
         FileNameReader reader =
             new FileNameReader(file.toString());
 
-        List<String> names = reader.readNames();
+        List<String> names = readAll(reader);
 
         assertEquals(3, names.size());
 
@@ -63,7 +64,7 @@ class FileNameReaderTest {
         FileNameReader reader =
             new FileNameReader(file.toString());
 
-        List<String> names = reader.readNames();
+        List<String> names = readAll(reader);
 
         assertEquals("José García", names.get(0));
         assertEquals("François Müller", names.get(1));
@@ -81,7 +82,7 @@ class FileNameReaderTest {
 
         assertThrows(
             FileNotFoundException.class,
-            reader::readNames
+            reader::open
         );
     }
 
@@ -93,7 +94,7 @@ class FileNameReaderTest {
 
         assertThrows(
             IOException.class,
-            reader::readNames
+            reader::open
         );
     }
 
@@ -116,7 +117,7 @@ class FileNameReaderTest {
         FileNameReader reader =
             new FileNameReader(file.toString());
 
-        List<String> names = reader.readNames();
+        List<String> names = readAll(reader);
 
         assertEquals(3, names.size());
         assertEquals("", names.get(1));
@@ -130,7 +131,7 @@ class FileNameReaderTest {
 
         Files.write(
             file,
-            "﻿Janet Parsons\nMarin Alvarez\n".getBytes(StandardCharsets.UTF_8)
+            "\uFEFFJanet Parsons\nMarin Alvarez\n".getBytes(StandardCharsets.UTF_8)
         );
 
         FileNameReader reader =
@@ -138,7 +139,7 @@ class FileNameReaderTest {
 
         assertEquals(
             List.of("Janet Parsons", "Marin Alvarez"),
-            reader.readNames()
+            readAll(reader)
         );
     }
 
@@ -158,7 +159,7 @@ class FileNameReaderTest {
 
         IOException e = assertThrows(
             IOException.class,
-            reader::readNames
+            () -> readAll(reader)
         );
 
         assertTrue(
@@ -182,7 +183,38 @@ class FileNameReaderTest {
 
         assertEquals(
             List.of("Janet Parsons", "Marin Alvarez"),
-            reader.readNames()
+            readAll(reader)
         );
+    }
+
+    @Test
+    void shouldGiveOneLineAtATimeAndThenNull() throws IOException {
+
+        Path file = tempDir.resolve("names.txt");
+
+        Files.write(file, List.of("Janet Parsons", "Marin Alvarez"));
+
+        try (LineSource lines = new FileNameReader(file.toString()).open()) {
+
+            assertEquals("Janet Parsons", lines.readLine());
+            assertEquals("Marin Alvarez", lines.readLine());
+            assertNull(lines.readLine());
+        }
+    }
+
+    private static List<String> readAll(NameReader reader) throws IOException {
+
+        List<String> lines = new ArrayList<>();
+
+        try (LineSource source = reader.open()) {
+
+            String line;
+
+            while ((line = source.readLine()) != null) {
+                lines.add(line);
+            }
+        }
+
+        return lines;
     }
 }

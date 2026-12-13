@@ -1,9 +1,9 @@
 package com.namesorter.reader;
 
 import java.io.IOException;
-import java.util.List;
 
 public interface NameReader {
 
-    List<String> readNames() throws IOException;
+    /** Opens the input, to be read one line at a time. The caller must close it. */
+    LineSource open() throws IOException;
 }

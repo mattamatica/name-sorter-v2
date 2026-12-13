@@ -1,21 +1,22 @@
 package com.namesorter.app;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.io.PrintStream;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.Arrays;
-import java.util.List;
 
 import com.namesorter.model.InvalidName;
-import com.namesorter.model.PersonName;
 
+import com.namesorter.reader.LineSource;
 import com.namesorter.reader.NameReader;
 import com.namesorter.reader.FileNameReader;
 
 import com.namesorter.service.NameParser;
-import com.namesorter.service.NameSorter;
+import com.namesorter.service.ExternalNameSorter;
 import com.namesorter.service.ParsedNames;
+import com.namesorter.service.SortedNames;
 
 import com.namesorter.writer.NameWriter;
 import com.namesorter.writer.ConsoleNameWriter;
@@ -28,6 +29,9 @@ import com.namesorter.writer.CompositeNameWriter;
  * <p>Standard output holds only the sorted names. Invalid lines, the summary and errors go to
  * standard error. {@link #run()} returns {@link #SUCCESS}, or {@link #FILE_ERROR} if the input
  * cannot be read or the output cannot be written.
+ *
+ * <p>The names are never all in memory at once: lines are read one at a time, and a list too long
+ * for memory is sorted with temporary files (see {@link ExternalNameSorter}).
  */
 public class NameSorterApp {
 
@@ -37,14 +41,16 @@ public class NameSorterApp {
 
     private final NameReader reader;
     private final NameParser parser;
-    private final NameSorter sorter;
+    private final ExternalNameSorter sorter;
     private final NameWriter writer;
     private final PrintStream messages;
+
+    private boolean invalidHeaderPrinted;
 
     public NameSorterApp(
             NameReader reader,
             NameParser parser,
-            NameSorter sorter,
+            ExternalNameSorter sorter,
             NameWriter writer) {
 
         this(reader, parser, sorter, writer, System.err);
@@ -54,7 +60,7 @@ public class NameSorterApp {
     public NameSorterApp(
             NameReader reader,
             NameParser parser,
-            NameSorter sorter,
+            ExternalNameSorter sorter,
             NameWriter writer,
             PrintStream messages) {
 
@@ -68,63 +74,68 @@ public class NameSorterApp {
     /** Reads, sorts and writes the names. Returns the exit code for the program. */
     public int run() {
 
-        try {
+        invalidHeaderPrinted = false;
 
-            // Step 1: Read names
-            List<String> rawNames = reader.readNames();
+        // Step 1: Read names, one line at a time
+        try (LineSource lines = reader.open()) {
 
-            // Step 2: Validate names
-            ParsedNames parsed = parser.parse(rawNames);
+            // Step 2: Validate names, and report invalid lines as they are read
+            ParsedNames names = parser.parse(lines, this::printInvalidName);
 
-            // Step 3: Sort names
-            List<PersonName> sortedNames = sorter.sort(parsed.getValidNames());
+            // Step 3: Sort names, using temporary files if they do not fit in memory
+            try (SortedNames sorted = sorter.sort(names)) {
 
-            // Step 4: Write results
-            writer.write(sortedNames);
+                // Step 4: Write results
+                writer.write(sorted);
+            }
 
-            // Step 5: Report invalid names
-            printInvalidNames(parsed.getInvalidNames());
-
-            // Step 6: Display summary
+            // Step 5: Display summary
             printSummary(
-                    parsed.getLineCount(),
-                    parsed.getValidNames().size(),
-                    parsed.getInvalidNames().size());
+                    names.getLineCount(),
+                    names.getValidCount(),
+                    names.getInvalidCount());
 
             return SUCCESS;
 
         } catch (IOException e) {
 
-            messages.println(
-                    "File error: " + e.getMessage());
+            return fileError(e);
 
-            return FILE_ERROR;
+        } catch (UncheckedIOException e) {
+
+            // Reading the sorted names back from a temporary file failed.
+            return fileError(e.getCause());
         }
     }
 
-    private void printInvalidNames(
-            List<InvalidName> invalidNames) {
+    private int fileError(IOException e) {
 
-        if (invalidNames.isEmpty()) {
-            return;
+        messages.println(
+                "File error: " + e.getMessage());
+
+        return FILE_ERROR;
+    }
+
+    private void printInvalidName(InvalidName invalid) {
+
+        if (!invalidHeaderPrinted) {
+
+            messages.println(
+                    "\n========== INVALID NAMES ==========\n");
+
+            invalidHeaderPrinted = true;
         }
 
         messages.println(
-                "\n========== INVALID NAMES ==========\n");
-
-        for (InvalidName invalid : invalidNames) {
-
-            messages.println(
-                    "Line " + invalid.getLineNumber()
-                            + ": " + invalid.getName()
-                            + " | " + invalid.getReason());
-        }
+                "Line " + invalid.getLineNumber()
+                        + ": " + invalid.getName()
+                        + " | " + invalid.getReason());
     }
 
     private void printSummary(
-            int total,
-            int valid,
-            int invalid) {
+            long total,
+            long valid,
+            long invalid) {
 
         messages.println(
                 "\n========== SUMMARY ==========");
@@ -170,7 +181,7 @@ public class NameSorterApp {
 
         NameReader reader = new FileNameReader(inputFile);
 
-        NameSorter sorter = new NameSorter();
+        ExternalNameSorter sorter = new ExternalNameSorter();
 
         NameWriter writer = new CompositeNameWriter(
                 Arrays.asList(
