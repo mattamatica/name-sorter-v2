@@ -39,12 +39,10 @@ jobs:
 
       - name: Build and test with the Maven Wrapper
         if: runner.os != 'Windows'
-        working-directory: NameSorterProject
         run: ./mvnw --batch-mode --no-transfer-progress clean verify
 
       - name: Build and test with the Maven Wrapper (Windows)
         if: runner.os == 'Windows'
-        working-directory: NameSorterProject
         shell: cmd
         run: mvnw.cmd --batch-mode --no-transfer-progress clean verify
 
@@ -71,5 +69,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: junit-test-reports-${{ matrix.os }}
-          path: NameSorterProject/target/surefire-reports/
+          path: target/surefire-reports/
           if-no-files-found: ignore

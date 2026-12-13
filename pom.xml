@@ -30,10 +30,10 @@
     <build>
         <finalName>name-sorter</finalName>
 
-        <!-- The sample input and expected lists are in ../common, next to this project -->
+        <!-- The sample input and expected lists are in common/ -->
         <testResources>
             <testResource>
-                <directory>${project.basedir}/../common</directory>
+                <directory>${project.basedir}/common</directory>
             </testResource>
         </testResources>
 

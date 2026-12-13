@@ -18,15 +18,15 @@ first time it runs.
 From the repository root:
 
 ```
-cd NameSorterProject && ./mvnw package && cd ..
+./mvnw package
 ./name-sorter common/unsorted-names-list.txt
 ```
 
 On Windows, build with `mvnw package` and run `name-sorter.cmd common\unsorted-names-list.txt`.
 
-`./mvnw package` runs the tests and builds `NameSorterProject/target/name-sorter.jar`. The
+`./mvnw package` runs the tests and builds `target/name-sorter.jar`. The
 `name-sorter` and `name-sorter.cmd` scripts run that jar; without them, use
-`java -jar NameSorterProject/target/name-sorter.jar <input-file>`.
+`java -jar target/name-sorter.jar <input-file>`.
 
 The sorted names are printed to standard output and written to `sorted-names-list.txt`,
 replacing the file if it exists. To write a different file, give its name as a second argument.
@@ -60,7 +60,7 @@ the result does not depend on the input order.
 
 ## How the code is organized
 
-The source is in `NameSorterProject/src/main/java/com/namesorter`. The program runs in four
+The source is in `src/main/java/com/namesorter`. The program runs in four
 steps, and each step is behind an interface or in its own class, so a step can change without
 touching the others:
 
@@ -78,7 +78,7 @@ order needs only a new `Comparator`. `model.InvalidName` records a rejected line
 
 ## Tests
 
-From `NameSorterProject`:
+From the repository root:
 
 ```
 ./mvnw test                          # all tests

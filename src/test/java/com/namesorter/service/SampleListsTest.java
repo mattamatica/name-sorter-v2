@@ -14,7 +14,7 @@ import java.util.stream.Collectors;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * Sorts the sample lists in ../common and compares the result, line by line, with the expected
+ * Sorts the sample lists in common/ and compares the result, line by line, with the expected
  * lists there. These are the lists the program is assessed against.
  */
 class SampleListsTest {
