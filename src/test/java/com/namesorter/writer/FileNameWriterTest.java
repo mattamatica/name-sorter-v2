@@ -12,8 +12,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 class FileNameWriterTest {
 
@@ -107,5 +109,99 @@ class FileNameWriterTest {
         assertEquals("José García", lines.get(0));
         assertEquals("François Müller", lines.get(1));
         assertEquals("Søren Andersen", lines.get(2));
+    }
+
+    @Test
+    void shouldKeepTheOldFileIfTheWriteFailsPartway()
+            throws IOException {
+
+        Path file = tempDir.resolve("sorted.txt");
+
+        Files.write(file, List.of("Old Name"));
+
+        // The null fails after the first name has been written.
+        List<PersonName> names = Arrays.asList(
+                new PersonName("James Anderson"),
+                null);
+
+        FileNameWriter writer = new FileNameWriter(file.toString());
+
+        assertThrows(
+                NullPointerException.class,
+                () -> writer.write(names));
+
+        assertEquals(List.of("Old Name"), Files.readAllLines(file));
+    }
+
+    @Test
+    void shouldLeaveNoTemporaryFileAfterAFailedWrite()
+            throws IOException {
+
+        Path file = tempDir.resolve("sorted.txt");
+
+        FileNameWriter writer = new FileNameWriter(file.toString());
+
+        assertThrows(
+                NullPointerException.class,
+                () -> writer.write(Arrays.asList((PersonName) null)));
+
+        assertEquals(List.of(), filesIn(tempDir));
+    }
+
+    @Test
+    void shouldLeaveNoTemporaryFileAfterASuccessfulWrite()
+            throws IOException {
+
+        Path file = tempDir.resolve("sorted.txt");
+
+        new FileNameWriter(file.toString())
+                .write(List.of(new PersonName("James Anderson")));
+
+        assertEquals(List.of(file), filesIn(tempDir));
+    }
+
+    @Test
+    void shouldRefuseToReplaceADirectory()
+            throws IOException {
+
+        Path directory = Files.createDirectory(tempDir.resolve("sorted.txt"));
+
+        FileNameWriter writer = new FileNameWriter(directory.toString());
+
+        assertThrows(
+                IOException.class,
+                () -> writer.write(List.of(new PersonName("James Anderson"))));
+
+        assertTrue(Files.isDirectory(directory));
+    }
+
+    @Test
+    void shouldWriteThroughASymbolicLink()
+            throws IOException {
+
+        Path realFile = tempDir.resolve("real.txt");
+        Path link = tempDir.resolve("link.txt");
+
+        Files.write(realFile, List.of("Old Name"));
+
+        try {
+            Files.createSymbolicLink(link, realFile);
+        } catch (IOException | UnsupportedOperationException e) {
+            // Windows allows symbolic links only with Developer Mode or administrator rights.
+            assumeTrue(false, "Cannot create symbolic links here: " + e);
+        }
+
+        new FileNameWriter(link.toString())
+                .write(List.of(new PersonName("James Anderson")));
+
+        assertTrue(Files.isSymbolicLink(link));
+        assertEquals(List.of("James Anderson"), Files.readAllLines(realFile));
+    }
+
+    private static List<Path> filesIn(Path directory) throws IOException {
+
+        try (Stream<Path> files = Files.list(directory)) {
+            return files.toList();
+        }
     }
 }
