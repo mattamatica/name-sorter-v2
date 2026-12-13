@@ -147,4 +147,37 @@ class PersonNameTest {
 
         assertEquals("O'Connor", person.getLastName());
     }
+
+    @Test
+    void shouldKeepHyphensWhenComparing() {
+
+        PersonName hyphenated = new PersonName("Mina El-Sayed");
+
+        PersonName plain = new PersonName("Athena Elliott");
+
+        assertTrue(hyphenated.compareTo(plain) < 0);
+        assertTrue(plain.compareTo(hyphenated) > 0);
+    }
+
+    @Test
+    void shouldKeepApostrophesWhenComparing() {
+
+        PersonName first = new PersonName("Declan O'Connor");
+
+        PersonName second = new PersonName("Ava Oakley");
+
+        assertTrue(first.compareTo(second) < 0);
+    }
+
+    @Test
+    void shouldSortAccentedLettersAsTheirPlainLetters() {
+
+        // "García" sorts as "garcia", so it comes before "Garcias".
+        // Without accent removal, "í" would sort after every plain letter.
+        PersonName accented = new PersonName("Ana García");
+
+        PersonName later = new PersonName("Ana Garcias");
+
+        assertTrue(accented.compareTo(later) < 0);
+    }
 }

@@ -27,6 +27,13 @@
     </dependencies>
 
     <build>
+        <!-- The sample input and expected lists are shared with the Python version, in ../common -->
+        <testResources>
+            <testResource>
+                <directory>${project.basedir}/../common</directory>
+            </testResource>
+        </testResources>
+
         <plugins>
 
             <plugin>
