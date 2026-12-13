@@ -3,7 +3,6 @@ package com.namesorter.app;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -13,7 +12,9 @@ import com.namesorter.model.PersonName;
 import com.namesorter.reader.NameReader;
 import com.namesorter.reader.FileNameReader;
 
+import com.namesorter.service.NameParser;
 import com.namesorter.service.NameSorter;
+import com.namesorter.service.ParsedNames;
 
 import com.namesorter.writer.NameWriter;
 import com.namesorter.writer.ConsoleNameWriter;
@@ -23,15 +24,18 @@ import com.namesorter.writer.CompositeNameWriter;
 public class NameSorterApp {
 
         private final NameReader reader;
+        private final NameParser parser;
         private final NameSorter sorter;
         private final NameWriter writer;
 
         public NameSorterApp(
                         NameReader reader,
+                        NameParser parser,
                         NameSorter sorter,
                         NameWriter writer) {
 
                 this.reader = reader;
+                this.parser = parser;
                 this.sorter = sorter;
                 this.writer = writer;
         }
@@ -43,48 +47,23 @@ public class NameSorterApp {
                         // Step 1: Read names
                         List<String> rawNames = reader.readNames();
 
-                        List<PersonName> validNames = new ArrayList<>();
-
-                        List<InvalidName> invalidNames = new ArrayList<>();
-
                         // Step 2: Validate names
-                        for (int i = 0; i < rawNames.size(); i++) {
-
-                                String name = rawNames.get(i).trim();
-
-                                if (name.isEmpty()) {
-                                        continue;
-                                }
-
-                                try {
-
-                                        validNames.add(
-                                                        new PersonName(name));
-
-                                } catch (IllegalArgumentException e) {
-
-                                        invalidNames.add(
-                                                        new InvalidName(
-                                                                        i + 1,
-                                                                        name,
-                                                                        e.getMessage()));
-                                }
-                        }
+                        ParsedNames parsed = parser.parse(rawNames);
 
                         // Step 3: Sort names
-                        List<PersonName> sortedNames = sorter.sort(validNames);
+                        List<PersonName> sortedNames = sorter.sort(parsed.getValidNames());
 
                         // Step 4: Write results
                         writer.write(sortedNames);
 
                         // Step 5: Report invalid names
-                        printInvalidNames(invalidNames);
+                        printInvalidNames(parsed.getInvalidNames());
 
                         // Step 6: Display summary
                         printSummary(
-                                        rawNames.size(),
-                                        validNames.size(),
-                                        invalidNames.size());
+                                        parsed.getLineCount(),
+                                        parsed.getValidNames().size(),
+                                        parsed.getInvalidNames().size());
 
                 } catch (IOException e) {
 
@@ -170,6 +149,7 @@ public class NameSorterApp {
 
                 NameSorterApp app = new NameSorterApp(
                                 reader,
+                                new NameParser(),
                                 sorter,
                                 writer);
 
