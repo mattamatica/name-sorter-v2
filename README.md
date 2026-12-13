@@ -60,22 +60,58 @@ Awesome, but not essential criteria
 - Create a build pipeline like Travis or AppVeyor that execute build and test steps.
 
 # Running
-`java -cp target/classes com.namesorter.app.NameSorterApp names.txt`
+Build the program once, from the repository root:
 
-... or replace names.txt with any input file of your choice.
+```
+cd NameSorterProject && mvn package && cd ..
+```
+
+Then run it as the brief shows:
+
+```
+./name-sorter common/unsorted-names-list.txt
+```
+
+The sorted names are printed to standard output and written to `sorted-names-list.txt` in the
+working directory. To write a different file, give its name as a second argument. Without the
+script, run `java -jar NameSorterProject/target/name-sorter.jar <input-file>`.
+
+Standard output holds only the sorted names. Invalid lines, a summary and errors go to standard
+error. Blank lines are skipped, and a line that is not a valid name is reported with its line
+number and left out.
+
+| Exit code | Meaning                                            |
+|-----------|----------------------------------------------------|
+| 0         | The names were sorted                              |
+| 1         | Wrong arguments, or the output file is the input file |
+| 2         | The input could not be read, or the output could not be written |
+
+## Sort order
+Names sort by last name, then by each given name in turn. If one person's given names are the
+start of another's, the shorter name comes first. Case and accents are ignored, but hyphens and
+apostrophes count, so `El-Sayed` sorts before `Elliott`.
 
 ## Testing
-```mvn clean test```
+From `NameSorterProject`:
 
-To run any individual set of tests:
+```
+mvn clean test
+```
 
-```mvn -Dtest=<test set> test```
+To run one test class:
 
-where <test set> is one of:
+```
+mvn -Dtest=<test class> test
+```
 
-- NameSorterTest
-- PersonNameTest
-- FileNameReaderTest
-- NameSorterTest
-- CompositeNameWriterTest
-- FileNameWriterTest
+where `<test class>` is one of:
+
+- `PersonNameTest`
+- `NameParserTest`
+- `NameSorterTest`
+- `SampleListsTest`: sorts the lists in `common/` and compares them with the expected lists
+- `FileNameReaderTest`
+- `ConsoleNameWriterTest`
+- `FileNameWriterTest`
+- `CompositeNameWriterTest`
+- `NameSorterAppTest`

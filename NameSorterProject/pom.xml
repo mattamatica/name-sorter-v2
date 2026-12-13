@@ -27,6 +27,8 @@
     </dependencies>
 
     <build>
+        <finalName>name-sorter</finalName>
+
         <!-- The sample input and expected lists are shared with the Python version, in ../common -->
         <testResources>
             <testResource>
@@ -46,6 +48,19 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>3.2.5</version>
+            </plugin>
+
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-jar-plugin</artifactId>
+                <version>3.5.0</version>
+                <configuration>
+                    <archive>
+                        <manifest>
+                            <mainClass>com.namesorter.app.NameSorterApp</mainClass>
+                        </manifest>
+                    </archive>
+                </configuration>
             </plugin>
 
         </plugins>
