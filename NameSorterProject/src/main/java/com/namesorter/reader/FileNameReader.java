@@ -2,6 +2,7 @@ package com.namesorter.reader;
 
 import java.io.FileNotFoundException;
 import java.io.IOException;
+import java.nio.charset.CharacterCodingException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -38,9 +39,21 @@ public class FileNameReader implements NameReader {
                     "Input path is not a regular file: " + filePath);
         }
 
-        List<String> lines = Files.readAllLines(
-                filePath,
-                StandardCharsets.UTF_8);
+        List<String> lines;
+
+        try {
+
+            lines = Files.readAllLines(
+                    filePath,
+                    StandardCharsets.UTF_8);
+
+        } catch (CharacterCodingException e) {
+
+            // Without this, the message is only "Input length = 1".
+            throw new IOException(
+                    filePath + " is not UTF-8 text. Save it as UTF-8 and try again.",
+                    e);
+        }
 
         removeByteOrderMark(lines);
 

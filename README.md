@@ -29,7 +29,9 @@ replacing the file if it exists. To write a different file, give its name as a s
 
 ## Input and output
 
-- One name per line, UTF-8. Blank lines are skipped.
+- One name per line, in UTF-8. A byte order mark is ignored, and Windows and Unix line endings
+  are both accepted. A file in another encoding is refused with a clear message.
+- Blank lines are skipped.
 - A line that is not a valid name (one word only, or more than three given names) is reported
   with its line number and left out. The other names are still sorted.
 - Standard output holds only the sorted names. The invalid lines, a short summary and any errors

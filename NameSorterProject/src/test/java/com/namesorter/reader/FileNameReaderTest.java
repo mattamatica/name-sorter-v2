@@ -143,6 +143,31 @@ class FileNameReaderTest {
     }
 
     @Test
+    void shouldExplainWhenTheFileIsNotUtf8() throws IOException {
+
+        // "Zoë" in Windows-1252: 0xEB is not a valid UTF-8 byte here.
+        Path file = tempDir.resolve("windows-1252.txt");
+
+        Files.write(
+            file,
+            new byte[] {'Z', 'o', (byte) 0xEB, ' ', 'S', 'm', 'i', 't', 'h', '\n'}
+        );
+
+        FileNameReader reader =
+            new FileNameReader(file.toString());
+
+        IOException e = assertThrows(
+            IOException.class,
+            reader::readNames
+        );
+
+        assertTrue(
+            e.getMessage().contains("is not UTF-8 text"),
+            e.getMessage()
+        );
+    }
+
+    @Test
     void shouldReadWindowsLineEndings() throws IOException {
 
         Path file = tempDir.resolve("crlf.txt");
