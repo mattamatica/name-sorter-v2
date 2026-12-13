@@ -70,6 +70,16 @@ class NameParserTest {
         assertTrue(parsed.getInvalidNames().isEmpty());
     }
 
+    @Test
+    void shouldTreatALineOfOnlyUnicodeSpacesAsBlank() {
+
+        ParsedNames parsed = parser.parse(
+                List.of("Janet Parsons", " 　", "Leo Gardner"));
+
+        assertEquals(2, parsed.getValidNames().size());
+        assertTrue(parsed.getInvalidNames().isEmpty());
+    }
+
     private static List<String> fullNames(List<PersonName> names) {
 
         return names.stream()

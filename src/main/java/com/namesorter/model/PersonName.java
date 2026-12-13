@@ -18,14 +18,14 @@ public class PersonName {
 
     public PersonName(String fullName) {
 
-        if (fullName == null || fullName.trim().isEmpty()) {
+        if (fullName == null || Whitespace.strip(fullName).isEmpty()) {
             throw new IllegalArgumentException(
                     "Name cannot be empty");
         }
 
-        this.fullName = fullName.trim();
+        this.fullName = Whitespace.strip(fullName);
 
-        String[] parts = this.fullName.split("\\s+");
+        String[] parts = Whitespace.words(this.fullName);
 
         if (parts.length < 2 || parts.length > 4) {
             throw new IllegalArgumentException(

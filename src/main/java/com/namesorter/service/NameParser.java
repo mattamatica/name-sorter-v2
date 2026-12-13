@@ -2,6 +2,7 @@ package com.namesorter.service;
 
 import com.namesorter.model.InvalidName;
 import com.namesorter.model.PersonName;
+import com.namesorter.model.Whitespace;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -22,7 +23,7 @@ public class NameParser {
 
         for (int i = 0; i < lines.size(); i++) {
 
-            String name = lines.get(i).trim();
+            String name = Whitespace.strip(lines.get(i));
 
             if (name.isEmpty()) {
                 continue;

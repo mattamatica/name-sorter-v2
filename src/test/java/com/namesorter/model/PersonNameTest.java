@@ -2,6 +2,8 @@ package com.namesorter.model;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 class PersonNameTest {
@@ -143,5 +145,41 @@ class PersonNameTest {
         assertThrows(
                 UnsupportedOperationException.class,
                 () -> person.getGivenNames().set(0, "Changed"));
+    }
+
+    @Test
+    void shouldSplitOnANoBreakSpace() {
+
+        PersonName person = new PersonName("Anna Marie Smith");
+
+        assertEquals("Smith", person.getLastName());
+        assertEquals(List.of("Anna", "Marie"), person.getGivenNames());
+    }
+
+    @Test
+    void shouldSplitOnOtherUnicodeSpaces() {
+
+        // Em space, narrow no-break space, ideographic space
+        PersonName person = new PersonName("Anna Marie Jo　Smith");
+
+        assertEquals("Smith", person.getLastName());
+        assertEquals(List.of("Anna", "Marie", "Jo"), person.getGivenNames());
+    }
+
+    @Test
+    void shouldRemoveUnicodeSpacesAtTheEnds() {
+
+        PersonName person = new PersonName(" Anna Smith 　");
+
+        assertEquals("Anna Smith", person.getFullName());
+        assertEquals("Smith", person.getLastName());
+    }
+
+    @Test
+    void shouldRejectANameOfOnlyUnicodeSpaces() {
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> new PersonName(" 　"));
     }
 }
