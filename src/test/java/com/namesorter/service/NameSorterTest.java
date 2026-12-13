@@ -6,6 +6,7 @@ import com.namesorter.model.PersonName;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -153,6 +154,34 @@ class NameSorterTest {
         assertEquals(
                 Arrays.asList("James Wilson", "Olivia Anderson"),
                 getNames(reverseSorter.sort(names)));
+    }
+
+    @Test
+    void shouldBuildEachKeyOnlyOnce() {
+
+        List<PersonName> keysBuilt = new ArrayList<>();
+
+        KeyedOrder<String> byLastName = name -> {
+            keysBuilt.add(name);
+            return name.getLastName();
+        };
+
+        List<PersonName> names = Arrays.asList(
+                new PersonName("James Wilson"),
+                new PersonName("Olivia Anderson"),
+                new PersonName("Leo Gardner"),
+                new PersonName("Marin Alvarez"));
+
+        List<PersonName> sorted = new NameSorter(byLastName).sort(names);
+
+        assertEquals(
+                Arrays.asList("Marin Alvarez", "Olivia Anderson", "Leo Gardner", "James Wilson"),
+                getNames(sorted));
+
+        // A sort of 4 names makes at least 3 comparisons. Without prebuilt keys, that would be
+        // at least 6 keys.
+        assertEquals(names.size(), keysBuilt.size());
+        assertTrue(keysBuilt.containsAll(names));
     }
 
     private List<String> getNames(List<PersonName> people) {

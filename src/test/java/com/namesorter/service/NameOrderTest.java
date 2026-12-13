@@ -4,6 +4,8 @@ import com.namesorter.model.PersonName;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 class NameOrderTest {
@@ -74,6 +76,16 @@ class NameOrderTest {
         // Only the accent differs, so the full text decides, and the result
         // does not depend on which name came first in the input.
         assertSortsBefore("Jose Garcia", "José García");
+    }
+
+    @Test
+    void shouldBuildAKeyWithoutCaseOrAccents() {
+
+        NameOrder.SortKey key = order.keyOf(new PersonName("José María García"));
+
+        assertEquals("garcia", key.lastName());
+        assertEquals(List.of("jose", "maria"), key.givenNames());
+        assertEquals("José María García", key.fullName());
     }
 
     private void assertSortsBefore(String earlier, String later) {
