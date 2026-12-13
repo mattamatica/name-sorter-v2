@@ -20,8 +20,10 @@ cd NameSorterProject && mvn package && cd ..
 ./name-sorter common/unsorted-names-list.txt
 ```
 
+On Windows, run `name-sorter.cmd common\unsorted-names-list.txt` instead.
+
 `mvn package` runs the tests and builds `NameSorterProject/target/name-sorter.jar`. The
-`name-sorter` script runs that jar; without the script, use
+`name-sorter` and `name-sorter.cmd` scripts run that jar; without them, use
 `java -jar NameSorterProject/target/name-sorter.jar <input-file>`.
 
 The sorted names are printed to standard output and written to `sorted-names-list.txt`,
@@ -91,6 +93,6 @@ mvn test -Dtest=PersonNameTest    # one test class
 
 ## Continuous integration
 
-GitHub Actions (`.github/workflows/main.yml`) runs on every push and pull request to `main`. It
-builds and tests with Maven, then runs `./name-sorter` on the 1,164-name list and compares the
-output file with the expected list.
+GitHub Actions (`.github/workflows/main.yml`) runs on every push and pull request to `main`, on
+both Ubuntu and Windows. It builds and tests with Maven, then runs the launcher for that system on
+the 1,164-name list and compares the output file with the expected list.
