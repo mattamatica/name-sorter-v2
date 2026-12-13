@@ -9,20 +9,22 @@ Each name has one to three given names followed by a last name, for example
 ## Requirements
 
 - Java 17 or later
-- Maven 3.9 or later (to build)
+
+Maven is not needed: the Maven Wrapper (`mvnw`, `mvnw.cmd`) downloads the right version the
+first time it runs.
 
 ## Build and run
 
 From the repository root:
 
 ```
-cd NameSorterProject && mvn package && cd ..
+cd NameSorterProject && ./mvnw package && cd ..
 ./name-sorter common/unsorted-names-list.txt
 ```
 
-On Windows, run `name-sorter.cmd common\unsorted-names-list.txt` instead.
+On Windows, build with `mvnw package` and run `name-sorter.cmd common\unsorted-names-list.txt`.
 
-`mvn package` runs the tests and builds `NameSorterProject/target/name-sorter.jar`. The
+`./mvnw package` runs the tests and builds `NameSorterProject/target/name-sorter.jar`. The
 `name-sorter` and `name-sorter.cmd` scripts run that jar; without them, use
 `java -jar NameSorterProject/target/name-sorter.jar <input-file>`.
 
@@ -77,8 +79,8 @@ rejects names with the wrong number of parts. `model.InvalidName` records a reje
 From `NameSorterProject`:
 
 ```
-mvn test                          # all tests
-mvn test -Dtest=PersonNameTest    # one test class
+./mvnw test                          # all tests
+./mvnw test -Dtest=PersonNameTest    # one test class
 ```
 
 | Test class                                 | What it covers                                      |
@@ -94,5 +96,5 @@ mvn test -Dtest=PersonNameTest    # one test class
 ## Continuous integration
 
 GitHub Actions (`.github/workflows/main.yml`) runs on every push and pull request to `main`, on
-both Ubuntu and Windows. It builds and tests with Maven, then runs the launcher for that system on
+both Ubuntu and Windows. It builds and tests with the Maven Wrapper, then runs the launcher for that system on
 the 1,164-name list and compares the output file with the expected list.

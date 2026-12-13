@@ -1,3 +1,4 @@
 # Keep launcher line endings right for their platform, whatever the git settings on checkout.
 name-sorter     text eol=lf
+mvnw            text eol=lf
 *.cmd           text eol=crlf

@@ -37,10 +37,16 @@ jobs:
       - name: Verify Java installation
         run: java -version
 
-      - name: Build and test with Maven
+      - name: Build and test with the Maven Wrapper
+        if: runner.os != 'Windows'
         working-directory: NameSorterProject
-        shell: bash
-        run: mvn --batch-mode --no-transfer-progress clean verify
+        run: ./mvnw --batch-mode --no-transfer-progress clean verify
+
+      - name: Build and test with the Maven Wrapper (Windows)
+        if: runner.os == 'Windows'
+        working-directory: NameSorterProject
+        shell: cmd
+        run: mvnw.cmd --batch-mode --no-transfer-progress clean verify
 
       - name: Run against the long sample list
         if: runner.os != 'Windows'
