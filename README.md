@@ -40,12 +40,18 @@ replacing the file if it exists. To write a different file, give its name as a s
   with its line number and left out. The other names are still sorted.
 - Standard output holds only the sorted names. The invalid lines, a short summary and any errors
   go to standard error.
+- Names are written as they were read, without spaces at the start or end of the line. The
+  program does not correct spelling.
 
 | Exit code | Meaning                                                          |
 |-----------|------------------------------------------------------------------|
 | 0         | The names were sorted                                            |
 | 1         | Wrong arguments, or the output file is the input file            |
 | 2         | The input could not be read, or the output could not be written  |
+
+The brief's example input has `Vaugh Lewis` but its expected output has `Vaughn Lewis`. This looks
+like a typo in the brief, so `common/unsorted-names-list.txt` uses `Vaughn Lewis` to keep the input
+and the expected list consistent.
 
 ## Sort order
 
