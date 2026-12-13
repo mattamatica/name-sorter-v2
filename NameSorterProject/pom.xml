@@ -30,7 +30,7 @@
     <build>
         <finalName>name-sorter</finalName>
 
-        <!-- The sample input and expected lists are shared with the Python version, in ../common -->
+        <!-- The sample input and expected lists are in ../common, next to this project -->
         <testResources>
             <testResource>
                 <directory>${project.basedir}/../common</directory>

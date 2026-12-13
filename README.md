@@ -92,17 +92,3 @@ mvn test -Dtest=PersonNameTest    # one test class
 GitHub Actions (`.github/workflows/main.yml`) runs on every push and pull request to `main`. It
 builds and tests with Maven, then runs `./name-sorter` on the 1,164-name list and compares the
 output file with the expected list.
-
-## Python version
-
-`python/` holds a shorter version of the same design in Python (3.8 or later), written as a
-comparison. The Java program is the main solution. The Python version ignores case but not
-accents when it sorts, and it stops at the first invalid line instead of skipping it.
-
-```
-cd python
-python3 name_sorter.py ../common/unsorted-names-list.txt
-python3 -m unittest test_name_sorter
-```
-
-CI runs the Python tests too.
