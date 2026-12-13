@@ -26,7 +26,7 @@ jobs:
         uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: '25'   # keep in step with maven.compiler.release in pom.xml
+          java-version: '17'   # keep in step with maven.compiler.release in pom.xml
           cache: maven
 
       - name: Verify Java installation
