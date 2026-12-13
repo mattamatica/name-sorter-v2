@@ -31,10 +31,21 @@ On Windows, build with `mvnw package` and run `name-sorter.cmd common\unsorted-n
 The sorted names are printed to standard output and written to `sorted-names-list.txt`,
 replacing the file if it exists. To write a different file, give its name as a second argument.
 
+To read the names from standard input, give `-` as the input file:
+
+```
+cat common/unsorted-names-list.txt | ./name-sorter -
+./name-sorter - < common/unsorted-names-list.txt
+```
+
+On Windows: `type common\unsorted-names-list.txt | name-sorter.cmd -`. To sort a file that is
+named `-`, write it as `./-`.
+
 ## Input and output
 
-- One name per line, in UTF-8. A byte order mark is ignored, and Windows and Unix line endings
-  are both accepted. A file in another encoding is refused with a clear message.
+- One name per line, in UTF-8, from a file or from standard input. A byte order mark is ignored,
+  and Windows and Unix line endings are both accepted. Input in another encoding is refused with
+  a clear message.
 - Blank lines are skipped.
 - A line that is not a valid name (one word only, or more than three given names) is reported
   with its line number, as soon as it is read, and left out. The other names are still sorted.
@@ -82,7 +93,7 @@ touching the others:
 
 | Step     | Package   | Classes                                                                |
 |----------|-----------|------------------------------------------------------------------------|
-| Read     | `reader`  | `NameReader` (interface) opens a `LineSource`, which gives one line at a time; `FileNameReader` |
+| Read     | `reader`  | `NameReader` (interface) opens a `LineSource`, which gives one line at a time; `FileNameReader`, `StandardInputNameReader`. Both apply the same UTF-8 rules (`Utf8LineSource`) |
 | Validate | `service` | `NameParser` returns `ParsedNames`, which gives one valid name at a time and reports invalid lines |
 | Sort     | `service` | `ExternalNameSorter` sorts chunks with `NameSorter`, and merges them from temporary files (`SortedRuns`) if there is more than one. The order is `NameOrder` (a `KeyedOrder`, which is a `Comparator`) |
 | Write    | `writer`  | `NameWriter` (interface), `ConsoleNameWriter`, `FileNameWriter`, and `CompositeNameWriter` to send to both |
@@ -122,11 +133,13 @@ From the repository root:
 | `ExternalNameSorterTest`                   | Sorting in chunks with temporary files: the same result as in memory, a stable merge, and deleting the files |
 | `SampleListsTest`                          | Sorts the lists in `common/` and compares them, line by line, with the expected lists (including a 1,164-name list) |
 | `FileNameReaderTest`                       | Reading files, missing files, directories           |
+| `StandardInputNameReaderTest`              | Reading standard input, and not closing it          |
 | `ConsoleNameWriterTest`, `FileNameWriterTest`, `CompositeNameWriterTest` | The writers               |
-| `NameSorterAppTest`                        | The whole run: exit codes, reported errors, and a list sorted in chunks |
+| `NameSorterAppTest`                        | The whole run: exit codes, reported errors, a list sorted in chunks, and `-` for standard input |
 
 ## Continuous integration
 
 GitHub Actions (`.github/workflows/main.yml`) runs on every push and pull request to `main`, on
 both Ubuntu and Windows. It builds and tests with the Maven Wrapper, then runs the launcher for that system on
-the 1,164-name list and compares the output file with the expected list.
+the 1,164-name list, once from the file and once piped to standard input, and compares each output file
+with the expected list.

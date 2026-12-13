@@ -1,6 +1,7 @@
 @echo off
 rem Runs the name sorter on Windows.
 rem Usage: name-sorter input-file [output-file]
+rem Give - as the input file to read standard input: type names.txt | name-sorter -
 rem Build it first with: mvnw package
 setlocal
 set "JAR=%~dp0target\name-sorter.jar"

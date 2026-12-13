@@ -12,6 +12,7 @@ import com.namesorter.model.InvalidName;
 import com.namesorter.reader.LineSource;
 import com.namesorter.reader.NameReader;
 import com.namesorter.reader.FileNameReader;
+import com.namesorter.reader.StandardInputNameReader;
 
 import com.namesorter.service.NameParser;
 import com.namesorter.service.ExternalNameSorter;
@@ -24,7 +25,8 @@ import com.namesorter.writer.FileNameWriter;
 import com.namesorter.writer.CompositeNameWriter;
 
 /**
- * Command-line entry point: {@code name-sorter <input-file> [output-file]}.
+ * Command-line entry point: {@code name-sorter <input-file> [output-file]}. An input file of
+ * {@code -} reads standard input.
  *
  * <p>Standard output holds only the sorted names. Invalid lines, the summary and errors go to
  * standard error. {@link #run()} returns {@link #SUCCESS}, or {@link #FILE_ERROR} if the input
@@ -145,13 +147,16 @@ public class NameSorterApp {
         messages.println("Invalid names: " + invalid);
     }
 
+    /** As an input file, means "read standard input", as in {@code cat names.txt | name-sorter -}. */
+    static final String STANDARD_INPUT = "-";
+
     public static void main(String[] args) {
 
         if (args.length < 1 || args.length > 2) {
 
             System.err.println(
-                    "Usage: name-sorter "
-                            + "<input-file> [output-file]");
+                    "Usage: name-sorter <input-file> [output-file]\n"
+                            + "Give - as the input file to read standard input.");
 
             System.exit(USAGE_ERROR);
         }
@@ -162,16 +167,7 @@ public class NameSorterApp {
                 ? args[1]
                 : "sorted-names-list.txt";
 
-        Path inputPath = Paths.get(inputFile)
-                .toAbsolutePath()
-                .normalize();
-
-        Path outputPath = Paths.get(outputFile)
-                .toAbsolutePath()
-                .normalize();
-
-        // Prevent overwriting the input file
-        if (inputPath.equals(outputPath)) {
+        if (isSameFile(inputFile, outputFile)) {
 
             System.err.println(
                     "Error: Input and output files must be different.");
@@ -179,7 +175,7 @@ public class NameSorterApp {
             System.exit(USAGE_ERROR);
         }
 
-        NameReader reader = new FileNameReader(inputFile);
+        NameReader reader = readerFor(inputFile);
 
         ExternalNameSorter sorter = new ExternalNameSorter();
 
@@ -195,5 +191,31 @@ public class NameSorterApp {
                 writer);
 
         System.exit(app.run());
+    }
+
+    /** Standard input for {@value #STANDARD_INPUT}, otherwise the named file. */
+    static NameReader readerFor(String inputFile) {
+
+        return STANDARD_INPUT.equals(inputFile)
+                ? new StandardInputNameReader()
+                : new FileNameReader(inputFile);
+    }
+
+    /** Whether writing the output would overwrite the input. Never true for standard input. */
+    static boolean isSameFile(String inputFile, String outputFile) {
+
+        if (STANDARD_INPUT.equals(inputFile)) {
+            return false;
+        }
+
+        Path inputPath = Paths.get(inputFile)
+                .toAbsolutePath()
+                .normalize();
+
+        Path outputPath = Paths.get(outputFile)
+                .toAbsolutePath()
+                .normalize();
+
+        return inputPath.equals(outputPath);
     }
 }

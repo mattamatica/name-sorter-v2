@@ -1,8 +1,10 @@
 package com.namesorter.app;
 
 import com.namesorter.model.PersonName;
+import com.namesorter.reader.FileNameReader;
 import com.namesorter.reader.LineSource;
 import com.namesorter.reader.NameReader;
+import com.namesorter.reader.StandardInputNameReader;
 import com.namesorter.service.NameParser;
 import com.namesorter.service.ExternalNameSorter;
 import com.namesorter.service.NameOrder;
@@ -11,6 +13,7 @@ import com.namesorter.writer.NameWriter;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.PrintStream;
@@ -22,6 +25,7 @@ import java.util.List;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class NameSorterAppTest {
@@ -116,6 +120,37 @@ class NameSorterAppTest {
         try (Stream<Path> left = Files.list(temporary)) {
             assertEquals(0, left.count(), "temporary files were not deleted");
         }
+    }
+
+    @Test
+    void shouldReadStandardInputForADash() {
+
+        assertTrue(NameSorterApp.readerFor("-") instanceof StandardInputNameReader);
+        assertTrue(NameSorterApp.readerFor("names.txt") instanceof FileNameReader);
+    }
+
+    @Test
+    void shouldSortNamesFromStandardInput() {
+
+        NameReader standardInput = new StandardInputNameReader(new ByteArrayInputStream(
+                "Leo Gardner\nMarin Alvarez\n".getBytes(StandardCharsets.UTF_8)));
+
+        assertEquals(NameSorterApp.SUCCESS, app(standardInput).run());
+        assertEquals(List.of("Marin Alvarez", "Leo Gardner"), written);
+    }
+
+    @Test
+    void shouldRefuseToOverwriteTheInputFile() {
+
+        assertTrue(NameSorterApp.isSameFile("names.txt", "./names.txt"));
+        assertFalse(NameSorterApp.isSameFile("names.txt", "sorted-names-list.txt"));
+    }
+
+    @Test
+    void shouldAllowAnyOutputFileForStandardInput() {
+
+        // A file named "-" is not the input when the input is standard input.
+        assertFalse(NameSorterApp.isSameFile("-", "-"));
     }
 
     private static NameReader lines(String... lines) {
