@@ -150,7 +150,7 @@ class PersonNameTest {
     @Test
     void shouldSplitOnANoBreakSpace() {
 
-        PersonName person = new PersonName("Anna Marie Smith");
+        PersonName person = new PersonName("Anna\u00A0Marie Smith");
 
         assertEquals("Smith", person.getLastName());
         assertEquals(List.of("Anna", "Marie"), person.getGivenNames());
@@ -160,7 +160,7 @@ class PersonNameTest {
     void shouldSplitOnOtherUnicodeSpaces() {
 
         // Em space, narrow no-break space, ideographic space
-        PersonName person = new PersonName("Anna Marie Jo　Smith");
+        PersonName person = new PersonName("Anna\u2003Marie\u202FJo\u3000Smith");
 
         assertEquals("Smith", person.getLastName());
         assertEquals(List.of("Anna", "Marie", "Jo"), person.getGivenNames());
@@ -169,7 +169,7 @@ class PersonNameTest {
     @Test
     void shouldRemoveUnicodeSpacesAtTheEnds() {
 
-        PersonName person = new PersonName(" Anna Smith 　");
+        PersonName person = new PersonName("\u00A0Anna Smith\u00A0\u3000");
 
         assertEquals("Anna Smith", person.getFullName());
         assertEquals("Smith", person.getLastName());
@@ -180,6 +180,6 @@ class PersonNameTest {
 
         assertThrows(
                 IllegalArgumentException.class,
-                () -> new PersonName(" 　"));
+                () -> new PersonName("\u00A0\u3000"));
     }
 }

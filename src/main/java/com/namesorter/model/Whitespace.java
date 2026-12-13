@@ -7,7 +7,7 @@ import java.util.regex.Pattern;
  *
  * <p>{@link String#trim()}, {@link String#strip()} and the regex {@code \s} all miss the no-break
  * space (U+00A0), which is common in text copied from word processors and web pages. Without
- * this class, {@code "Anna Smith"} would be read as one word.
+ * this class, {@code "Anna\u00A0Smith"} would be read as one word.
  */
 public final class Whitespace {
 
