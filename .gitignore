@@ -4,3 +4,4 @@ sorted-names-list.txt
 .vscode/settings.json
 target/
 __pycache__/
+*.code-workspace
