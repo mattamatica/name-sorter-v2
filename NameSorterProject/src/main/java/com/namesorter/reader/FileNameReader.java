@@ -1,4 +1,4 @@
-package reader;
+package com.namesorter.reader;
 
 import java.io.FileNotFoundException;
 import java.io.IOException;

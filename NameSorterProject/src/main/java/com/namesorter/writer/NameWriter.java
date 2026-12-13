@@ -1,8 +1,8 @@
-package writer;
+package com.namesorter.writer;
 
 import java.io.IOException;
 import java.util.List;
-import model.PersonName;
+import com.namesorter.model.PersonName;
 
 public interface NameWriter {
 

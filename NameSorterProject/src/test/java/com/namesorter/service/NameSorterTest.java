@@ -1,7 +1,7 @@
 
-package service;
+package com.namesorter.service;
 
-import model.PersonName;
+import com.namesorter.model.PersonName;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

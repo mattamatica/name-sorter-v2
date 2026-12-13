@@ -1,5 +1,5 @@
 
-package reader;
+package com.namesorter.reader;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;

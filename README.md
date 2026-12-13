@@ -60,7 +60,7 @@ Awesome, but not essential criteria
 - Create a build pipeline like Travis or AppVeyor that execute build and test steps.
 
 # Running
-`java -cp target/classes app.NameSorterApp names.txt`
+`java -cp target/classes com.namesorter.app.NameSorterApp names.txt`
 
 ... or replace names.txt with any input file of your choice.
 

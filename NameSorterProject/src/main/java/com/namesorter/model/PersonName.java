@@ -1,5 +1,5 @@
 
-package model;
+package com.namesorter.model;
 
 import java.text.Collator;
 import java.util.Arrays;

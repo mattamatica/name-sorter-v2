@@ -1,4 +1,4 @@
-package model;
+package com.namesorter.model;
 
 public class InvalidName {
 

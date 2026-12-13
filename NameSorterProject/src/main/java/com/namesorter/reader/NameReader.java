@@ -1,4 +1,4 @@
-package reader;
+package com.namesorter.reader;
 
 import java.io.IOException;
 import java.util.List;

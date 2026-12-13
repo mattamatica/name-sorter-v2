@@ -1,7 +1,7 @@
-package writer;
+package com.namesorter.writer;
 
 import java.util.List;
-import model.PersonName;
+import com.namesorter.model.PersonName;
 
 public class ConsoleNameWriter implements NameWriter {
 

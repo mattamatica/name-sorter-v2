@@ -1,7 +1,7 @@
 
-package writer;
+package com.namesorter.writer;
 
-import model.PersonName;
+import com.namesorter.model.PersonName;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;

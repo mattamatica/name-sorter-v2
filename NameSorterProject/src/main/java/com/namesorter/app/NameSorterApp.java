@@ -1,4 +1,4 @@
-package app;
+package com.namesorter.app;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -7,18 +7,18 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-import model.InvalidName;
-import model.PersonName;
+import com.namesorter.model.InvalidName;
+import com.namesorter.model.PersonName;
 
-import reader.NameReader;
-import reader.FileNameReader;
+import com.namesorter.reader.NameReader;
+import com.namesorter.reader.FileNameReader;
 
-import service.NameSorter;
+import com.namesorter.service.NameSorter;
 
-import writer.NameWriter;
-import writer.ConsoleNameWriter;
-import writer.FileNameWriter;
-import writer.CompositeNameWriter;
+import com.namesorter.writer.NameWriter;
+import com.namesorter.writer.ConsoleNameWriter;
+import com.namesorter.writer.FileNameWriter;
+import com.namesorter.writer.CompositeNameWriter;
 
 public class NameSorterApp {
 

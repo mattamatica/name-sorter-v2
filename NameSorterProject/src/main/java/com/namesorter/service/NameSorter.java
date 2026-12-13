@@ -1,9 +1,9 @@
-package service;
+package com.namesorter.service;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import model.PersonName;
+import com.namesorter.model.PersonName;
 
 public class NameSorter {
 
