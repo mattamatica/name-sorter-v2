@@ -41,6 +41,10 @@ jobs:
           ./name-sorter common/unsorted-names-list-long.txt > /dev/null
           diff sorted-names-list.txt common/expected-names-list-long.txt
 
+      - name: Test the Python version
+        working-directory: python
+        run: python3 -m unittest -v test_name_sorter
+
       - name: Upload test reports
         if: always()
         uses: actions/upload-artifact@v4

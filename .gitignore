@@ -3,3 +3,4 @@ sorted-names-list.txt
 .vscode
 .vscode/settings.json
 target/
+__pycache__/
