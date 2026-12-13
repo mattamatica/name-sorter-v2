@@ -1,0 +1,93 @@
+package com.namesorter.service;
+
+import com.namesorter.model.PersonName;
+
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class NameOrderTest {
+
+    private final NameOrder order = new NameOrder();
+
+    @Test
+    void shouldCompareByLastNameFirst() {
+
+        assertSortsBefore("Olivia Anderson", "James Bennett");
+
+        // The last name decides, even when the given names are in the other order.
+        assertSortsBefore("Zoe Archer", "Adam Bentley");
+    }
+
+    @Test
+    void shouldCompareByGivenNameWhenLastNamesMatch() {
+
+        assertSortsBefore("Adam Smith", "James Smith");
+    }
+
+    @Test
+    void shouldCompareTheNextGivenNameWhenEarlierOnesMatch() {
+
+        assertSortsBefore("Adam James Carter", "Adam John Carter");
+    }
+
+    @Test
+    void shouldPutFewerGivenNamesFirstWhenTheSharedOnesMatch() {
+
+        assertSortsBefore("Adam Carter", "Adam James Carter");
+    }
+
+    @Test
+    void shouldIgnoreCase() {
+
+        assertEquals(
+                0,
+                order.compare(
+                        new PersonName("James Anderson"),
+                        new PersonName("james anderson")));
+    }
+
+    @Test
+    void shouldKeepHyphens() {
+
+        // Collator ignores the hyphen and would put "El-Sayed" after "Elliott".
+        assertSortsBefore("Mina El-Sayed", "Athena Elliott");
+    }
+
+    @Test
+    void shouldKeepApostrophes() {
+
+        assertSortsBefore("Declan O'Connor", "Ava Oakley");
+    }
+
+    @Test
+    void shouldSortAccentedLettersAsTheirPlainLetters() {
+
+        // "García" sorts as "garcia", so it comes before "Garcias".
+        // Without accent removal, "í" would sort after every plain letter.
+        assertSortsBefore("Ana García", "Ana Garcias");
+    }
+
+    @Test
+    void shouldCompareTheFullTextWhenNamesOtherwiseMatch() {
+
+        // Only the accent differs, so the full text decides, and the result
+        // does not depend on which name came first in the input.
+        assertSortsBefore("Jose Garcia", "José García");
+    }
+
+    private void assertSortsBefore(String earlier, String later) {
+
+        PersonName first = new PersonName(earlier);
+
+        PersonName second = new PersonName(later);
+
+        assertTrue(
+                order.compare(first, second) < 0,
+                earlier + " should sort before " + later);
+
+        assertTrue(
+                order.compare(second, first) > 0,
+                later + " should sort after " + earlier);
+    }
+}

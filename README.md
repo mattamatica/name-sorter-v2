@@ -55,7 +55,8 @@ replacing the file if it exists. To write a different file, give its name as a s
    `Adam Carter` before `Adam James Carter`.
 
 Case and accents are ignored (`José` sorts as `jose`), but hyphens and apostrophes count, so
-`El-Sayed` sorts before `Elliott`.
+`El-Sayed` sorts before `Elliott`. Names that are still equal are compared by their full text, so
+the result does not depend on the input order.
 
 ## How the code is organized
 
@@ -67,11 +68,12 @@ touching the others:
 |----------|-----------|------------------------------------------------------------------------|
 | Read     | `reader`  | `NameReader` (interface), `FileNameReader`                             |
 | Validate | `service` | `NameParser` turns lines into names and collects the invalid lines (`ParsedNames`) |
-| Sort     | `service` | `NameSorter`, using the order defined by `PersonName.compareTo`        |
+| Sort     | `service` | `NameSorter`, using the order defined by `NameOrder` (a `Comparator`)  |
 | Write    | `writer`  | `NameWriter` (interface), `ConsoleNameWriter`, `FileNameWriter`, and `CompositeNameWriter` to send to both |
 
 `model.PersonName` is the name itself: it splits the text into given names and a last name, and
-rejects names with the wrong number of parts. `model.InvalidName` records a rejected line.
+rejects names with the wrong number of parts. It does not know how names are sorted, so a new
+order needs only a new `Comparator`. `model.InvalidName` records a rejected line.
 `app.NameSorterApp` connects the steps and holds `main`.
 
 ## Tests
@@ -85,7 +87,8 @@ From `NameSorterProject`:
 
 | Test class                                 | What it covers                                      |
 |--------------------------------------------|-----------------------------------------------------|
-| `PersonNameTest`                           | Parsing names, and the sort order between two names |
+| `PersonNameTest`                           | Parsing names, and name equality                    |
+| `NameOrderTest`                            | The sort order between two names                    |
 | `NameParserTest`                           | Blank lines, invalid lines and their line numbers   |
 | `NameSorterTest`                           | Sorting lists                                       |
 | `SampleListsTest`                          | Sorts the lists in `common/` and compares them, line by line, with the expected lists (including a 1,164-name list) |

@@ -1,29 +1,20 @@
 
 package com.namesorter.model;
 
-import java.text.Normalizer;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Locale;
-import java.util.stream.Collectors;
 
 /**
  * A person's name: one to three given names followed by a last name.
  *
- * <p>Names sort by last name, then by each given name in turn. The comparison ignores case and
- * accents ("José" equals "jose"), but keeps hyphens and apostrophes, so "El-Sayed" sorts before
- * "Elliott". {@link java.text.Collator} is not used because it ignores hyphens and would sort
- * "El-Sayed" as "ElSayed", after "Elliott".
+ * <p>The constructor rejects text that is not such a name. The order names are sorted in is
+ * defined separately, by {@link com.namesorter.service.NameOrder}.
  */
-public class PersonName implements Comparable<PersonName> {
+public class PersonName {
 
     private final String lastName;
     private final List<String> givenNames;
     private final String fullName;
-
-    // Comparison keys, made once here instead of on every comparison.
-    private final String lastNameKey;
-    private final List<String> givenNameKeys;
 
     public PersonName(String fullName) {
 
@@ -43,22 +34,8 @@ public class PersonName implements Comparable<PersonName> {
 
         this.lastName = parts[parts.length - 1];
 
-        this.givenNames = Arrays.asList(
+        this.givenNames = List.of(
                 Arrays.copyOfRange(parts, 0, parts.length - 1));
-
-        this.lastNameKey = sortKey(lastName);
-
-        this.givenNameKeys = givenNames.stream()
-                .map(PersonName::sortKey)
-                .collect(Collectors.toList());
-    }
-
-    /** Lower-cases a word and removes its accents: "José" becomes "jose". */
-    private static String sortKey(String word) {
-
-        String decomposed = Normalizer.normalize(word, Normalizer.Form.NFD);
-
-        return decomposed.replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT);
     }
 
     public String getFullName() {
@@ -73,40 +50,28 @@ public class PersonName implements Comparable<PersonName> {
         return givenNames;
     }
 
+    /** Two names are equal when their text is the same. */
     @Override
-    public int compareTo(PersonName other) {
+    public boolean equals(Object other) {
 
-        // Sort by surname
-        int result = this.lastNameKey.compareTo(other.lastNameKey);
-
-        if (result != 0) {
-            return result;
+        if (this == other) {
+            return true;
         }
 
-        // Sort by given names
-        int minSize = Math.min(
-                this.givenNameKeys.size(),
-                other.givenNameKeys.size());
-
-        for (int i = 0; i < minSize; i++) {
-
-            result = this.givenNameKeys.get(i).compareTo(
-                    other.givenNameKeys.get(i));
-
-            if (result != 0) {
-                return result;
-            }
+        if (!(other instanceof PersonName)) {
+            return false;
         }
 
-        result = Integer.compare(
-                this.givenNames.size(),
-                other.givenNames.size());
+        return fullName.equals(((PersonName) other).fullName);
+    }
 
-        if (result != 0) {
-            return result;
-        }
+    @Override
+    public int hashCode() {
+        return fullName.hashCode();
+    }
 
-        return this.fullName.compareToIgnoreCase(
-                other.fullName);
+    @Override
+    public String toString() {
+        return fullName;
     }
 }

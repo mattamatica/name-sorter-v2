@@ -92,38 +92,6 @@ class PersonNameTest {
     }
 
     @Test
-    void shouldCompareNamesBySurname() {
-
-        PersonName first = new PersonName("James Anderson");
-
-        PersonName second = new PersonName("Olivia Bennett");
-
-        assertTrue(first.compareTo(second) < 0);
-    }
-
-    @Test
-    void shouldCompareNamesByGivenNameWhenSurnamesMatch() {
-
-        PersonName first = new PersonName("Adam Smith");
-
-        PersonName second = new PersonName("James Smith");
-
-        assertTrue(first.compareTo(second) < 0);
-    }
-
-    @Test
-    void shouldHandleCaseInsensitiveComparison() {
-
-        PersonName first = new PersonName("James Anderson");
-
-        PersonName second = new PersonName("james anderson");
-
-        assertEquals(
-                0,
-                first.compareTo(second));
-    }
-
-    @Test
     void shouldSupportAccentedCharacters() {
 
         PersonName person = new PersonName("José García");
@@ -149,35 +117,31 @@ class PersonNameTest {
     }
 
     @Test
-    void shouldKeepHyphensWhenComparing() {
+    void shouldBeEqualToANameWithTheSameText() {
 
-        PersonName hyphenated = new PersonName("Mina El-Sayed");
+        PersonName first = new PersonName("James Anderson");
 
-        PersonName plain = new PersonName("Athena Elliott");
+        PersonName second = new PersonName("  James Anderson ");
 
-        assertTrue(hyphenated.compareTo(plain) < 0);
-        assertTrue(plain.compareTo(hyphenated) > 0);
+        assertEquals(first, second);
+        assertEquals(first.hashCode(), second.hashCode());
     }
 
     @Test
-    void shouldKeepApostrophesWhenComparing() {
+    void shouldNotBeEqualToADifferentName() {
 
-        PersonName first = new PersonName("Declan O'Connor");
-
-        PersonName second = new PersonName("Ava Oakley");
-
-        assertTrue(first.compareTo(second) < 0);
+        assertNotEquals(
+                new PersonName("James Anderson"),
+                new PersonName("James Andersen"));
     }
 
     @Test
-    void shouldSortAccentedLettersAsTheirPlainLetters() {
+    void shouldNotAllowGivenNamesToBeChanged() {
 
-        // "García" sorts as "garcia", so it comes before "Garcias".
-        // Without accent removal, "í" would sort after every plain letter.
-        PersonName accented = new PersonName("Ana García");
+        PersonName person = new PersonName("Adonis Julius Archer");
 
-        PersonName later = new PersonName("Ana Garcias");
-
-        assertTrue(accented.compareTo(later) < 0);
+        assertThrows(
+                UnsupportedOperationException.class,
+                () -> person.getGivenNames().set(0, "Changed"));
     }
 }

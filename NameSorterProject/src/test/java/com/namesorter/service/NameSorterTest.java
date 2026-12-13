@@ -141,6 +141,20 @@ class NameSorterTest {
                 isSorted(sorted));
     }
 
+    @Test
+    void shouldSortInTheOrderItIsGiven() {
+
+        NameSorter reverseSorter = new NameSorter(new NameOrder().reversed());
+
+        List<PersonName> names = Arrays.asList(
+                new PersonName("Olivia Anderson"),
+                new PersonName("James Wilson"));
+
+        assertEquals(
+                Arrays.asList("James Wilson", "Olivia Anderson"),
+                getNames(reverseSorter.sort(names)));
+    }
+
     private List<String> getNames(List<PersonName> people) {
 
         return people.stream()
@@ -152,7 +166,8 @@ class NameSorterTest {
 
         for (int i = 1; i < people.size(); i++) {
 
-            if (people.get(i - 1).compareTo(
+            if (new NameOrder().compare(
+                    people.get(i - 1),
                     people.get(i)) > 0) {
                 return false;
             }
