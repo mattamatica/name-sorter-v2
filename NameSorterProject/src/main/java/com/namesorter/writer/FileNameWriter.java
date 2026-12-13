@@ -35,8 +35,5 @@ public class FileNameWriter implements NameWriter {
                                 StandardCharsets.UTF_8,
                                 StandardOpenOption.CREATE,
                                 StandardOpenOption.TRUNCATE_EXISTING);
-
-                System.out.println(
-                                "\nSorted names saved to: " + filePath);
         }
 }

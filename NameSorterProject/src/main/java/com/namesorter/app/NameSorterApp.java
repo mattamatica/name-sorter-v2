@@ -1,6 +1,7 @@
 package com.namesorter.app;
 
 import java.io.IOException;
+import java.io.PrintStream;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.Arrays;
@@ -21,12 +22,24 @@ import com.namesorter.writer.ConsoleNameWriter;
 import com.namesorter.writer.FileNameWriter;
 import com.namesorter.writer.CompositeNameWriter;
 
+/**
+ * Command-line entry point: {@code name-sorter <input-file> [output-file]}.
+ *
+ * <p>Standard output holds only the sorted names. Invalid lines, the summary and errors go to
+ * standard error. {@link #run()} returns {@link #SUCCESS}, or {@link #FILE_ERROR} if the input
+ * cannot be read or the output cannot be written.
+ */
 public class NameSorterApp {
+
+        public static final int SUCCESS = 0;
+        public static final int USAGE_ERROR = 1;
+        public static final int FILE_ERROR = 2;
 
         private final NameReader reader;
         private final NameParser parser;
         private final NameSorter sorter;
         private final NameWriter writer;
+        private final PrintStream messages;
 
         public NameSorterApp(
                         NameReader reader,
@@ -34,13 +47,26 @@ public class NameSorterApp {
                         NameSorter sorter,
                         NameWriter writer) {
 
+                this(reader, parser, sorter, writer, System.err);
+        }
+
+        /** @param messages where to report invalid lines, the summary and errors */
+        public NameSorterApp(
+                        NameReader reader,
+                        NameParser parser,
+                        NameSorter sorter,
+                        NameWriter writer,
+                        PrintStream messages) {
+
                 this.reader = reader;
                 this.parser = parser;
                 this.sorter = sorter;
                 this.writer = writer;
+                this.messages = messages;
         }
 
-        public void run() {
+        /** Reads, sorts and writes the names. Returns the exit code for the program. */
+        public int run() {
 
                 try {
 
@@ -65,10 +91,14 @@ public class NameSorterApp {
                                         parsed.getValidNames().size(),
                                         parsed.getInvalidNames().size());
 
+                        return SUCCESS;
+
                 } catch (IOException e) {
 
-                        System.err.println(
+                        messages.println(
                                         "File error: " + e.getMessage());
+
+                        return FILE_ERROR;
                 }
         }
 
@@ -79,12 +109,12 @@ public class NameSorterApp {
                         return;
                 }
 
-                System.err.println(
+                messages.println(
                                 "\n========== INVALID NAMES ==========\n");
 
                 for (InvalidName invalid : invalidNames) {
 
-                        System.err.println(
+                        messages.println(
                                         "Line " + invalid.getLineNumber()
                                                         + ": " + invalid.getName()
                                                         + " | " + invalid.getReason());
@@ -96,23 +126,23 @@ public class NameSorterApp {
                         int valid,
                         int invalid) {
 
-                System.out.println(
+                messages.println(
                                 "\n========== SUMMARY ==========");
 
-                System.out.println("Total input lines: " + total);
-                System.out.println("Valid names: " + valid);
-                System.out.println("Invalid names: " + invalid);
+                messages.println("Total input lines: " + total);
+                messages.println("Valid names: " + valid);
+                messages.println("Invalid names: " + invalid);
         }
 
         public static void main(String[] args) {
 
                 if (args.length < 1 || args.length > 2) {
 
-                        System.out.println(
-                                        "Usage: java NameSorterApp "
+                        System.err.println(
+                                        "Usage: name-sorter "
                                                         + "<input-file> [output-file]");
 
-                        System.exit(1);
+                        System.exit(USAGE_ERROR);
                 }
 
                 String inputFile = args[0];
@@ -135,7 +165,7 @@ public class NameSorterApp {
                         System.err.println(
                                         "Error: Input and output files must be different.");
 
-                        System.exit(1);
+                        System.exit(USAGE_ERROR);
                 }
 
                 NameReader reader = new FileNameReader(inputFile);
@@ -153,6 +183,6 @@ public class NameSorterApp {
                                 sorter,
                                 writer);
 
-                app.run();
+                System.exit(app.run());
         }
 }
