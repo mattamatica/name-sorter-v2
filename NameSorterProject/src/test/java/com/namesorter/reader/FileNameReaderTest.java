@@ -121,4 +121,43 @@ class FileNameReaderTest {
         assertEquals(3, names.size());
         assertEquals("", names.get(1));
     }
+
+    @Test
+    void shouldIgnoreUtf8ByteOrderMark() throws IOException {
+
+        // Some Windows editors start a UTF-8 file with a byte order mark (EF BB BF).
+        Path file = tempDir.resolve("bom.txt");
+
+        Files.write(
+            file,
+            "﻿Janet Parsons\nMarin Alvarez\n".getBytes(StandardCharsets.UTF_8)
+        );
+
+        FileNameReader reader =
+            new FileNameReader(file.toString());
+
+        assertEquals(
+            List.of("Janet Parsons", "Marin Alvarez"),
+            reader.readNames()
+        );
+    }
+
+    @Test
+    void shouldReadWindowsLineEndings() throws IOException {
+
+        Path file = tempDir.resolve("crlf.txt");
+
+        Files.write(
+            file,
+            "Janet Parsons\r\nMarin Alvarez\r\n".getBytes(StandardCharsets.UTF_8)
+        );
+
+        FileNameReader reader =
+            new FileNameReader(file.toString());
+
+        assertEquals(
+            List.of("Janet Parsons", "Marin Alvarez"),
+            reader.readNames()
+        );
+    }
 }
