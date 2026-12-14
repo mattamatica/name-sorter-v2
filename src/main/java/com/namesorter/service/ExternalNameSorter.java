@@ -11,7 +11,8 @@ import java.util.List;
  * Sorts any number of names, even more than fit in memory, using an external merge sort.
  *
  * <ol>
- *   <li>Read up to {@code chunkSize} names and sort them in memory with {@link NameSorter}.</li>
+ *   <li>Read up to {@code chunkSize} names and sort them in memory with {@link NameSorter}. By
+ *       default, the chunk size follows the maximum heap: see {@link #chunkSizeFor(long)}.</li>
  *   <li>If the input ended within the first chunk, that is the result: no files are used.</li>
  *   <li>Otherwise write each sorted chunk to a temporary file (a "run"), and merge the runs as the
  *       result is read. At most {@code maxRunsPerMerge} files are open at once.</li>
@@ -21,8 +22,23 @@ import java.util.List;
  */
 public class ExternalNameSorter {
 
-    /** Sorting a chunk of this size fits in a 64 MB heap. (Measured: 32 MB is not enough.) */
-    public static final int DEFAULT_CHUNK_SIZE = 100_000;
+    /**
+     * Heap allowed for each name in a chunk while it is read, keyed and sorted. Measured with
+     * both orders: a chunk fails at about 500 bytes of heap a name, and slows down sharply as it
+     * gets close to that. 1 KB a name leaves about twice what is needed: 16,384 names in 16 MB,
+     * 65,536 in 64 MB.
+     */
+    static final long HEAP_BYTES_PER_NAME = 1024;
+
+    /** Below this, a small heap would make a very large number of run files. */
+    static final int MIN_CHUNK_SIZE = 1_000;
+
+    /**
+     * Larger chunks do not make the sort faster. Measured with 5 million names: with Java's
+     * default heap and no limit, the whole list was sorted in memory in 27 s, using 3.5 GB; with
+     * chunks of 100,000, it took 25 s and used 135 MB.
+     */
+    static final int MAX_CHUNK_SIZE = 100_000;
 
     /** Well below the default open-file limit of macOS (256) and Linux (1,024). */
     public static final int DEFAULT_MAX_RUNS_PER_MERGE = 64;
@@ -37,9 +53,24 @@ public class ExternalNameSorter {
         this(new NameOrder());
     }
 
-    /** Sorts in the given order, with the default chunk size and temporary directory. */
+    /**
+     * Sorts in the given order, in the system's temporary directory, with chunks that fit this
+     * JVM's maximum heap: 100,000 names, or fewer in a heap smaller than about 100 MB.
+     */
     public ExternalNameSorter(KeyedOrder<?> order) {
-        this(order, DEFAULT_CHUNK_SIZE, DEFAULT_MAX_RUNS_PER_MERGE, null);
+        this(order, chunkSizeFor(Runtime.getRuntime().maxMemory()), DEFAULT_MAX_RUNS_PER_MERGE, null);
+    }
+
+    /** The number of names to sort at once in a heap of this many bytes. */
+    static int chunkSizeFor(long maxHeapBytes) {
+
+        long names = maxHeapBytes / HEAP_BYTES_PER_NAME;
+
+        return (int) Math.max(MIN_CHUNK_SIZE, Math.min(MAX_CHUNK_SIZE, names));
+    }
+
+    int chunkSize() {
+        return chunkSize;
     }
 
     /**
@@ -106,7 +137,10 @@ public class ExternalNameSorter {
 
             return runs;
 
-        } catch (IOException | RuntimeException e) {
+        } catch (Throwable e) {
+
+            // Any failure, OutOfMemoryError included, must not leave temporary files behind.
+            // The rethrow is precise: only the IOException needs to be declared.
 
             if (runs != null) {
                 try {

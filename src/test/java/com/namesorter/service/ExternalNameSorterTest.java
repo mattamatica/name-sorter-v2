@@ -194,6 +194,83 @@ class ExternalNameSorterTest {
     }
 
     @Test
+    void shouldDeleteTheTemporaryFilesWhenTheSortRunsOutOfMemory() throws IOException {
+
+        // An Error, not an exception: it used to skip the cleanup and leave the directory.
+        Iterator<String> names = List.of("Leo Gardner", "Marin Alvarez", "Janet Parsons").iterator();
+
+        NameSource outOfMemory = () -> {
+
+            if (names.hasNext()) {
+                return new PersonName(names.next());
+            }
+
+            throw new OutOfMemoryError("simulated");
+        };
+
+        assertThrows(OutOfMemoryError.class, () -> sorter(1, 2).sort(outOfMemory));
+
+        assertEquals(0, filesIn(temporary));
+    }
+
+    @Test
+    void shouldForgetEachRunFileReaderOnceItIsReadToTheEnd() throws IOException {
+
+        // 40 names, one a run, at most 2 runs a merge: several passes open 78 readers in all.
+        // Each reader holds about 24 KB, so keeping them all used to run out of a small heap.
+        List<String> input = longSampleList().stream().limit(40).map(PersonName::getFullName).toList();
+
+        try (SortedNames sorted = sorter(1, 2).sort(source(input))) {
+
+            SortedRuns runs = (SortedRuns) sorted;
+
+            assertEquals(0, runs.openReaderCount());
+
+            Iterator<PersonName> names = sorted.iterator();
+            assertEquals(2, runs.openReaderCount());
+
+            while (names.hasNext()) {
+                names.next();
+            }
+
+            assertEquals(0, runs.openReaderCount());
+        }
+    }
+
+    @Test
+    void shouldChooseTheChunkSizeFromTheHeap() {
+
+        long megabyte = 1024 * 1024;
+
+        // 1 KB of heap a name.
+        assertEquals(65_536, ExternalNameSorter.chunkSizeFor(64 * megabyte));
+        assertEquals(8_192, ExternalNameSorter.chunkSizeFor(8 * megabyte));
+        assertEquals(98_304, ExternalNameSorter.chunkSizeFor(96 * megabyte));
+
+        // A large heap does not make chunks larger: they would not sort faster.
+        assertEquals(ExternalNameSorter.MAX_CHUNK_SIZE, ExternalNameSorter.chunkSizeFor(4096 * megabyte));
+    }
+
+    @Test
+    void shouldKeepTheChunkSizeWithinItsLimits() {
+
+        assertEquals(ExternalNameSorter.MIN_CHUNK_SIZE, ExternalNameSorter.chunkSizeFor(0));
+        assertEquals(ExternalNameSorter.MIN_CHUNK_SIZE, ExternalNameSorter.chunkSizeFor(100 * 1024));
+
+        // Runtime.maxMemory() returns Long.MAX_VALUE when the heap has no limit.
+        assertEquals(ExternalNameSorter.MAX_CHUNK_SIZE, ExternalNameSorter.chunkSizeFor(Long.MAX_VALUE));
+    }
+
+    @Test
+    void shouldUseThisJvmsHeapByDefault() {
+
+        int expected = ExternalNameSorter.chunkSizeFor(Runtime.getRuntime().maxMemory());
+
+        assertEquals(expected, new ExternalNameSorter().chunkSize());
+        assertEquals(expected, new ExternalNameSorter(new NameOrder()).chunkSize());
+    }
+
+    @Test
     void shouldRejectAChunkSizeBelowOne() {
 
         assertThrows(

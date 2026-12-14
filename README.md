@@ -71,13 +71,25 @@ To sort with the alphabet of a language, give `--locale` and a language tag (see
 
 ## Large lists
 
-The input does not have to fit in memory. Up to 100,000 names are sorted in memory. A longer list
-is sorted in chunks of 100,000 names: each sorted chunk is written to a temporary file in the
-system's temporary directory, and the files are merged as the output is written. The temporary
-files need about as much disk space as the input, and they are deleted at the end.
+The input does not have to fit in memory. A short list is sorted in memory. A longer list is
+sorted in chunks: each sorted chunk is written to a temporary file in the system's temporary
+directory, and the files are merged as the output is written. The temporary files need about as
+much disk space as the input, and they are deleted at the end, also when the program fails.
 
-For example, a 5-million-name file (98 MB) sorts with `java -Xmx64m`, a 64 MB heap. Without
-chunks, it needed about 3.7 GB.
+The chunk size follows the Java heap: 1 KB of heap for each name, up to 100,000 names. With Java's
+default heap (a quarter of the computer's memory), chunks are 100,000 names. Larger chunks would
+not sort faster. With a heap smaller than about 100 MB, chunks are smaller, so the sort still
+fits. Measured with a 5-million-name file (98 MB):
+
+| Heap (`java -Xmx...`) | Chunk size | Time  | Process memory |
+|-----------------------|------------|-------|----------------|
+| Default (4 GB here)   | 100,000    | 24 s  | 841 MB         |
+| 64 MB                 | 65,536     | 30 s  | 136 MB         |
+| 16 MB                 | 16,384     | 31 s  | 93 MB          |
+| 8 MB                  | 8,192      | 44 s  | 87 MB          |
+
+Most of the process memory is the JVM itself, so heaps below 16 MB save little. Without chunks,
+the same file needed about 3.7 GB.
 
 The brief's example input has `Vaugh Lewis` but its expected output has `Vaughn Lewis`. This looks
 like a typo in the brief, so `common/unsorted-names-list.txt` uses `Vaughn Lewis` to keep the input
@@ -133,8 +145,8 @@ the command line. A file whose name starts with `--` is given as `./--name`.
   and sort `El-Sayed` after `Elliott`.) With `en`, `de`, `fr` or `es`, the sample lists sort into
   exactly the expected order.
 - A language that Java has no sort rules for, such as `xx`, is refused with exit code 1.
-- The order uses Java's `Collator`. It is slower than the default order: 5 million names take
-  about 37 s instead of 26 s, in the same 64 MB heap.
+- The order uses Java's `Collator`, which makes a sort about 40% slower than with the default
+  order.
 
 ## How the code is organized
 

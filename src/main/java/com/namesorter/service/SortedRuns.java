@@ -14,6 +14,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.PriorityQueue;
+import java.util.function.Consumer;
 import java.util.stream.Stream;
 
 /**
@@ -29,6 +30,7 @@ final class SortedRuns implements SortedNames {
 
     private final KeyedOrder<?> order;
     private final Path directory;
+    /** Readers not yet read to the end, so that closing this object can close them. */
     private final List<BufferedReader> openReaders = new ArrayList<>();
 
     private List<Path> runs = new ArrayList<>();
@@ -81,6 +83,11 @@ final class SortedRuns implements SortedNames {
 
             runs = merged;
         }
+    }
+
+    /** For tests: the readers that closing this object would still have to close. */
+    int openReaderCount() {
+        return openReaders.size();
     }
 
     @Override
@@ -142,7 +149,7 @@ final class SortedRuns implements SortedNames {
     }
 
     private Iterator<PersonName> merge(List<Path> group) {
-        return new Merge<>(order, open(group));
+        return new Merge<>(order, open(group), openReaders::remove);
     }
 
     private List<BufferedReader> open(List<Path> group) {
@@ -184,12 +191,15 @@ final class SortedRuns implements SortedNames {
 
         private final KeyedOrder<K> order;
         private final List<BufferedReader> runs;
+        private final Consumer<BufferedReader> whenClosed;
         private final PriorityQueue<Head<K>> heads = new PriorityQueue<>();
 
-        Merge(KeyedOrder<K> order, List<BufferedReader> runs) {
+        /** @param whenClosed told about each reader as the merge closes it, at the end of its run */
+        Merge(KeyedOrder<K> order, List<BufferedReader> runs, Consumer<BufferedReader> whenClosed) {
 
             this.order = order;
             this.runs = runs;
+            this.whenClosed = whenClosed;
 
             for (int run = 0; run < runs.size(); run++) {
                 readNext(run);
@@ -222,7 +232,13 @@ final class SortedRuns implements SortedNames {
                 String line = runs.get(run).readLine();
 
                 if (line == null) {
+
                     runs.get(run).close();
+
+                    // Lets SortedRuns forget the reader, so its buffers can be freed. A merge in
+                    // several passes opens hundreds of readers, about 24 KB each.
+                    whenClosed.accept(runs.get(run));
+
                     return;
                 }
 
