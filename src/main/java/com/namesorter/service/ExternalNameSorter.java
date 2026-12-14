@@ -40,8 +40,21 @@ public class ExternalNameSorter {
      */
     static final int MAX_CHUNK_SIZE = 100_000;
 
-    /** Well below the default open-file limit of macOS (256) and Linux (1,024). */
-    public static final int DEFAULT_MAX_RUNS_PER_MERGE = 64;
+    /**
+     * Heap to allow for each run file open in a merge. A run's reader has buffers of about 24 KB;
+     * the rest is a margin for the merge queue and the garbage collector. 64 runs in an 8 MB heap
+     * worked in 44 s with 5 million names.
+     */
+    static final long MERGE_HEAP_BYTES_PER_RUN = 128 * 1024;
+
+    /** Below this, a tiny heap would need very many merge passes. */
+    static final int MIN_RUNS_PER_MERGE = 16;
+
+    /**
+     * Well below the default open-file limit of macOS in a normal Terminal (256), with room for
+     * the JVM's own files. Linux allows 1,024.
+     */
+    static final int MAX_RUNS_PER_MERGE = 128;
 
     private final KeyedOrder<?> order;
     private final NameSorter chunkSorter;
@@ -54,11 +67,16 @@ public class ExternalNameSorter {
     }
 
     /**
-     * Sorts in the given order, in the system's temporary directory, with chunks that fit this
-     * JVM's maximum heap: 100,000 names, or fewer in a heap smaller than about 100 MB.
+     * Sorts in the given order, in the system's temporary directory, with chunks and merges that
+     * fit this JVM's maximum heap: chunks of 100,000 names, or fewer in a heap smaller than about
+     * 100 MB, and merges of up to 128 files, or fewer in a heap smaller than 16 MB.
      */
     public ExternalNameSorter(KeyedOrder<?> order) {
-        this(order, chunkSizeFor(Runtime.getRuntime().maxMemory()), DEFAULT_MAX_RUNS_PER_MERGE, null);
+        this(order, Runtime.getRuntime().maxMemory());
+    }
+
+    private ExternalNameSorter(KeyedOrder<?> order, long maxHeapBytes) {
+        this(order, chunkSizeFor(maxHeapBytes), maxRunsPerMergeFor(maxHeapBytes), null);
     }
 
     /** The number of names to sort at once in a heap of this many bytes. */
@@ -69,8 +87,20 @@ public class ExternalNameSorter {
         return (int) Math.max(MIN_CHUNK_SIZE, Math.min(MAX_CHUNK_SIZE, names));
     }
 
+    /** The number of run files to merge at once in a heap of this many bytes. */
+    static int maxRunsPerMergeFor(long maxHeapBytes) {
+
+        long runs = maxHeapBytes / MERGE_HEAP_BYTES_PER_RUN;
+
+        return (int) Math.max(MIN_RUNS_PER_MERGE, Math.min(MAX_RUNS_PER_MERGE, runs));
+    }
+
     int chunkSize() {
         return chunkSize;
+    }
+
+    int maxRunsPerMerge() {
+        return maxRunsPerMerge;
     }
 
     /**

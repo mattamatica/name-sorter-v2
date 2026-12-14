@@ -262,12 +262,49 @@ class ExternalNameSorterTest {
     }
 
     @Test
+    void shouldChooseTheMergeLimitFromTheHeap() {
+
+        long megabyte = 1024 * 1024;
+
+        // 128 KB of heap a run file.
+        assertEquals(64, ExternalNameSorter.maxRunsPerMergeFor(8 * megabyte));
+        assertEquals(96, ExternalNameSorter.maxRunsPerMergeFor(12 * megabyte));
+
+        // From 16 MB, the limit is the most files that the open-file limits allow.
+        assertEquals(ExternalNameSorter.MAX_RUNS_PER_MERGE, ExternalNameSorter.maxRunsPerMergeFor(16 * megabyte));
+        assertEquals(ExternalNameSorter.MAX_RUNS_PER_MERGE, ExternalNameSorter.maxRunsPerMergeFor(64 * megabyte));
+    }
+
+    @Test
+    void shouldMergeTheRunsOfAHeapSizedChunkInOnePassFrom16Megabytes() {
+
+        long megabyte = 1024 * 1024;
+
+        // With 64 MB, 5 million names make 77 chunks. A limit of 64 needed an extra pass.
+        long heap = 64 * megabyte;
+        long chunks = (5_000_000 + ExternalNameSorter.chunkSizeFor(heap) - 1) / ExternalNameSorter.chunkSizeFor(heap);
+
+        assertEquals(77, chunks);
+        assertTrue(chunks <= ExternalNameSorter.maxRunsPerMergeFor(heap));
+    }
+
+    @Test
+    void shouldKeepTheMergeLimitWithinItsLimits() {
+
+        assertEquals(ExternalNameSorter.MIN_RUNS_PER_MERGE, ExternalNameSorter.maxRunsPerMergeFor(0));
+        assertEquals(ExternalNameSorter.MIN_RUNS_PER_MERGE, ExternalNameSorter.maxRunsPerMergeFor(1024 * 1024));
+        assertEquals(ExternalNameSorter.MAX_RUNS_PER_MERGE, ExternalNameSorter.maxRunsPerMergeFor(Long.MAX_VALUE));
+    }
+
+    @Test
     void shouldUseThisJvmsHeapByDefault() {
 
-        int expected = ExternalNameSorter.chunkSizeFor(Runtime.getRuntime().maxMemory());
+        long heap = Runtime.getRuntime().maxMemory();
 
-        assertEquals(expected, new ExternalNameSorter().chunkSize());
-        assertEquals(expected, new ExternalNameSorter(new NameOrder()).chunkSize());
+        for (ExternalNameSorter sorter : List.of(new ExternalNameSorter(), new ExternalNameSorter(new NameOrder()))) {
+            assertEquals(ExternalNameSorter.chunkSizeFor(heap), sorter.chunkSize());
+            assertEquals(ExternalNameSorter.maxRunsPerMergeFor(heap), sorter.maxRunsPerMerge());
+        }
     }
 
     @Test

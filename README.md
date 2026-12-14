@@ -79,14 +79,18 @@ much disk space as the input, and they are deleted at the end, also when the pro
 The chunk size follows the Java heap: 1 KB of heap for each name, up to 100,000 names. With Java's
 default heap (a quarter of the computer's memory), chunks are 100,000 names. Larger chunks would
 not sort faster. With a heap smaller than about 100 MB, chunks are smaller, so the sort still
-fits. Measured with a 5-million-name file (98 MB):
+fits.
 
-| Heap (`java -Xmx...`) | Chunk size | Time  | Process memory |
-|-----------------------|------------|-------|----------------|
-| Default (4 GB here)   | 100,000    | 24 s  | 841 MB         |
-| 64 MB                 | 65,536     | 30 s  | 136 MB         |
-| 16 MB                 | 16,384     | 31 s  | 93 MB          |
-| 8 MB                  | 8,192      | 44 s  | 87 MB          |
+The number of files merged at once also follows the heap: 128 KB of heap for each open file, up
+to 128 files. From a 16 MB heap, a merge opens up to 128 files, so up to 12.8 million names (8.4
+million with a 64 MB heap) need only one merge. Measured with a 5-million-name file (98 MB):
+
+| Heap (`java -Xmx...`) | Chunk size | Files merged at once | Time  | Process memory |
+|-----------------------|------------|----------------------|-------|----------------|
+| Default (4 GB here)   | 100,000    | 128                  | 20 s  | 854 MB         |
+| 64 MB                 | 65,536     | 128                  | 20 s  | 134 MB         |
+| 16 MB                 | 16,384     | 128                  | 26 s  | 93 MB          |
+| 8 MB                  | 8,192      | 64                   | 32 s  | 87 MB          |
 
 Most of the process memory is the JVM itself, so heaps below 16 MB save little. Without chunks,
 the same file needed about 3.7 GB.
@@ -174,9 +178,9 @@ five times faster. `NameOrder` keeps no state, so one instance can be shared bet
 each word's key as the collator's bytes. It splits words at hyphens and apostrophes first, so that
 they sort as they do in the default order.
 
-`ExternalNameSorter` is an external merge sort. When a merge would open more than 64 files, groups
-of files are first merged into longer ones, so the program stays below the operating system's
-limit on open files. When two names are equal in the order, the one from the earlier chunk comes
+`ExternalNameSorter` is an external merge sort. When a merge would open more files than the heap
+allows (at most 128), groups of files are first merged into longer ones. This also keeps the
+program below the operating system's limit on open files: 256 by default in a macOS Terminal. When two names are equal in the order, the one from the earlier chunk comes
 first, so the result is the same as an in-memory sort of the whole list.
 
 `app.NameSorterApp` connects the steps and holds `main`.
