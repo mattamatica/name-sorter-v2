@@ -3,6 +3,7 @@ package com.namesorter.app;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.io.PrintStream;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
@@ -309,6 +310,22 @@ public class NameSorterApp {
                 .toAbsolutePath()
                 .normalize();
 
-        return inputPath.equals(outputPath);
+        if (inputPath.equals(outputPath)) {
+            return true;
+        }
+
+        // Different paths can still name one file: a symbolic link, a hard link, or a name in
+        // another case on a file system that ignores case (macOS and Windows by default).
+        if (Files.exists(inputPath) && Files.exists(outputPath)) {
+
+            try {
+                return Files.isSameFile(inputPath, outputPath);
+            } catch (IOException e) {
+                // Not known to be the same file: reading or writing will report any problem.
+                return false;
+            }
+        }
+
+        return false;
     }
 }

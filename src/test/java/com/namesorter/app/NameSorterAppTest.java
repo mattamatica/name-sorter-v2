@@ -11,6 +11,7 @@ import com.namesorter.service.LocaleNameOrder;
 import com.namesorter.service.NameOrder;
 import com.namesorter.writer.NameWriter;
 
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -220,6 +221,51 @@ class NameSorterAppTest {
 
         assertTrue(NameSorterApp.isSameFile("names.txt", "./names.txt"));
         assertFalse(NameSorterApp.isSameFile("names.txt", "sorted-names-list.txt"));
+    }
+
+    @Test
+    void shouldRefuseAnOutputFileThatIsASymbolicLinkToTheInput(@TempDir Path folder) throws IOException {
+
+        Path input = Files.writeString(folder.resolve("real.txt"), "Cher\n");
+        Path link;
+
+        try {
+            link = Files.createSymbolicLink(folder.resolve("link.txt"), input.getFileName());
+        } catch (IOException | UnsupportedOperationException e) {
+            Assumptions.assumeTrue(false, "This system cannot make symbolic links: " + e);
+            return;
+        }
+
+        assertTrue(NameSorterApp.isSameFile(input.toString(), link.toString()));
+    }
+
+    @Test
+    void shouldRefuseAnOutputFileThatIsAHardLinkToTheInput(@TempDir Path folder) throws IOException {
+
+        Path input = Files.writeString(folder.resolve("real.txt"), "Cher\n");
+        Path link = Files.createLink(folder.resolve("other.txt"), input);
+
+        assertTrue(NameSorterApp.isSameFile(input.toString(), link.toString()));
+    }
+
+    @Test
+    void shouldRefuseTheInputNamedInAnotherCaseWhenTheFileSystemIgnoresCase(@TempDir Path folder)
+            throws IOException {
+
+        Path input = Files.writeString(folder.resolve("Upper.txt"), "Cher\n");
+        Path otherCase = folder.resolve("upper.txt");
+
+        // On a file system that respects case, upper.txt is a different file, which does not exist.
+        assertEquals(Files.exists(otherCase), NameSorterApp.isSameFile(input.toString(), otherCase.toString()));
+    }
+
+    @Test
+    void shouldAllowADifferentExistingFile(@TempDir Path folder) throws IOException {
+
+        Path input = Files.writeString(folder.resolve("names.txt"), "Cher\n");
+        Path output = Files.writeString(folder.resolve("sorted.txt"), "");
+
+        assertFalse(NameSorterApp.isSameFile(input.toString(), output.toString()));
     }
 
     @Test
