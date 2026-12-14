@@ -20,7 +20,7 @@ import java.util.List;
  *
  * <p>The result is the same as an in-memory sort of the whole list, equal names included.
  */
-public class ExternalNameSorter {
+public class ExternalNameSorter implements StreamSorter {
 
     /**
      * Heap allowed for each name in a chunk while it is read, keyed and sorted. Measured with
@@ -128,7 +128,7 @@ public class ExternalNameSorter {
         this.temporaryParent = temporaryParent;
     }
 
-    /** Reads every name from the source and returns them sorted. Close the result when done. */
+    @Override
     public SortedNames sort(NameSource names) throws IOException {
 
         List<PersonName> chunk = new ArrayList<>();

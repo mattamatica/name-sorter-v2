@@ -1,13 +1,13 @@
 package com.namesorter.app;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.io.PrintStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
@@ -24,6 +24,7 @@ import com.namesorter.service.LocaleNameOrder;
 import com.namesorter.service.NameOrder;
 import com.namesorter.service.ParsedNames;
 import com.namesorter.service.SortedNames;
+import com.namesorter.service.StreamSorter;
 
 import com.namesorter.writer.NameWriter;
 import com.namesorter.writer.ConsoleNameWriter;
@@ -49,7 +50,7 @@ public class NameSorterApp {
 
     private final NameReader reader;
     private final NameParser parser;
-    private final ExternalNameSorter sorter;
+    private final StreamSorter sorter;
     private final NameWriter writer;
     private final PrintStream messages;
 
@@ -58,7 +59,7 @@ public class NameSorterApp {
     public NameSorterApp(
             NameReader reader,
             NameParser parser,
-            ExternalNameSorter sorter,
+            StreamSorter sorter,
             NameWriter writer) {
 
         this(reader, parser, sorter, writer, System.err);
@@ -68,7 +69,7 @@ public class NameSorterApp {
     public NameSorterApp(
             NameReader reader,
             NameParser parser,
-            ExternalNameSorter sorter,
+            StreamSorter sorter,
             NameWriter writer,
             PrintStream messages) {
 
@@ -135,9 +136,9 @@ public class NameSorterApp {
         }
 
         messages.println(
-                "Line " + invalid.getLineNumber()
-                        + ": " + invalid.getName()
-                        + " | " + invalid.getReason());
+                "Line " + invalid.lineNumber()
+                        + ": " + invalid.name()
+                        + " | " + invalid.reason());
     }
 
     private void printSummary(
@@ -169,6 +170,18 @@ public class NameSorterApp {
     }
 
     public static void main(String[] args) {
+        System.exit(run(args, System.in, System.out, System.err));
+    }
+
+    /**
+     * Runs the program as {@code main} does, with the given streams, and returns the exit code
+     * instead of ending the JVM.
+     *
+     * @param in       standard input, read when the input file is {@code -}
+     * @param out      where the sorted names are printed
+     * @param messages where invalid lines, the summary and errors are printed
+     */
+    static int run(String[] args, InputStream in, PrintStream out, PrintStream messages) {
 
         Arguments arguments;
 
@@ -178,39 +191,37 @@ public class NameSorterApp {
 
         } catch (IllegalArgumentException e) {
 
-            System.err.println("Error: " + e.getMessage() + "\n" + USAGE);
+            messages.println("Error: " + e.getMessage() + "\n" + USAGE);
 
-            System.exit(USAGE_ERROR);
-            return;
+            return USAGE_ERROR;
         }
 
         if (isSameFile(arguments.inputFile(), arguments.outputFile())) {
 
-            System.err.println(
+            messages.println(
                     "Error: Input and output files must be different.");
 
-            System.exit(USAGE_ERROR);
+            return USAGE_ERROR;
         }
 
-        NameReader reader = readerFor(arguments.inputFile());
-
-        ExternalNameSorter sorter = new ExternalNameSorter(
+        StreamSorter sorter = new ExternalNameSorter(
                 arguments.locale() == null
                         ? new NameOrder()
                         : new LocaleNameOrder(arguments.locale()));
 
         NameWriter writer = new CompositeNameWriter(
-                Arrays.asList(
-                        new ConsoleNameWriter(),
+                List.of(
+                        new ConsoleNameWriter(out),
                         new FileNameWriter(arguments.outputFile())));
 
         NameSorterApp app = new NameSorterApp(
-                reader,
+                readerFor(arguments.inputFile(), in),
                 new NameParser(),
                 sorter,
-                writer);
+                writer,
+                messages);
 
-        System.exit(app.run());
+        return app.run();
     }
 
     /**
@@ -289,9 +300,13 @@ public class NameSorterApp {
 
     /** Standard input for {@value #STANDARD_INPUT}, otherwise the named file. */
     static NameReader readerFor(String inputFile) {
+        return readerFor(inputFile, System.in);
+    }
+
+    static NameReader readerFor(String inputFile, InputStream in) {
 
         return STANDARD_INPUT.equals(inputFile)
-                ? new StandardInputNameReader()
+                ? new StandardInputNameReader(in)
                 : new FileNameReader(inputFile);
     }
 

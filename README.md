@@ -163,14 +163,14 @@ touching the others:
 |----------|-----------|------------------------------------------------------------------------|
 | Read     | `reader`  | `NameReader` (interface) opens a `LineSource`, which gives one line at a time; `FileNameReader`, `StandardInputNameReader`. Both apply the same UTF-8 rules (`Utf8LineSource`) |
 | Validate | `service` | `NameParser` returns `ParsedNames`, which gives one valid name at a time and reports invalid lines |
-| Sort     | `service` | `ExternalNameSorter` sorts chunks with `NameSorter`, and merges them from temporary files (`SortedRuns`) if there is more than one. The order is `NameOrder`, or `LocaleNameOrder` with `--locale` (each a `KeyedOrder`, which is a `Comparator`) |
+| Sort     | `service` | `ExternalNameSorter` (a `StreamSorter`) sorts chunks with `NameSorter`, and merges them from temporary files (`SortedRuns`) if there is more than one. The order is `NameOrder`, or `LocaleNameOrder` with `--locale` (each a `KeyedOrder`, which is a `Comparator`) |
 | Write    | `writer`  | `NameWriter` (interface) opens an output that takes one name at a time; `ConsoleNameWriter`, `FileNameWriter`, and `CompositeNameWriter`, which reads the names once and gives each name to both |
 
 No step holds the whole list: each one takes names from the step before as it needs them.
 
 `model.PersonName` is the name itself: it splits the text into given names and a last name, and
 rejects names with the wrong number of parts. It does not know how names are sorted, so a new
-order needs only a new `Comparator`. `model.InvalidName` records a rejected line.
+order needs only a new `Comparator`. `model.InvalidName` records a rejected line, and `PersonName` throws `InvalidNameException` for one.
 `NameOrder` turns each name into a `SortKey`: the last name and given names in lower case without
 accents. Building a key costs more than comparing two, so `NameSorter` builds one key per name
 before it sorts, instead of two for every comparison. This makes a sort of a million names about
@@ -184,7 +184,9 @@ allows (at most 128), groups of files are first merged into longer ones. This al
 program below the operating system's limit on open files: 256 by default in a macOS Terminal. When two names are equal in the order, the one from the earlier chunk comes
 first, so the result is the same as an in-memory sort of the whole list.
 
-`app.NameSorterApp` connects the steps and holds `main`.
+`app.NameSorterApp` connects the steps. It depends on the interfaces `NameReader`, `StreamSorter`
+and `NameWriter`, not on their classes. `main` only calls `run(args, in, out, messages)`, which
+returns the exit code, so tests can run the whole program without ending the JVM.
 
 ## Tests
 
@@ -207,7 +209,7 @@ From the repository root:
 | `FileNameReaderTest`                       | Reading files, missing files, directories           |
 | `StandardInputNameReaderTest`              | Reading standard input, and not closing it          |
 | `ConsoleNameWriterTest`, `FileNameWriterTest`, `CompositeNameWriterTest` | The writers: one read of the names, a failed writer does not stop the others, and a file is replaced only on commit |
-| `NameSorterAppTest`                        | The whole run: exit codes, reported errors, a list sorted in chunks, `-` for standard input, and the command-line options |
+| `NameSorterAppTest`                        | The whole run, also through `run(args, ...)`: exit codes, reported errors, a list sorted in chunks, `-` for standard input, the command-line options, and an output file that is the input under another name |
 
 ## Continuous integration
 

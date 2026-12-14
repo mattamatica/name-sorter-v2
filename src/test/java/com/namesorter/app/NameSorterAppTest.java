@@ -9,6 +9,8 @@ import com.namesorter.service.NameParser;
 import com.namesorter.service.ExternalNameSorter;
 import com.namesorter.service.LocaleNameOrder;
 import com.namesorter.service.NameOrder;
+import com.namesorter.service.SortedNames;
+import com.namesorter.service.StreamSorter;
 import com.namesorter.writer.NameWriter;
 
 import org.junit.jupiter.api.Assumptions;
@@ -18,6 +20,7 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -266,6 +269,99 @@ class NameSorterAppTest {
         Path output = Files.writeString(folder.resolve("sorted.txt"), "");
 
         assertFalse(NameSorterApp.isSameFile(input.toString(), output.toString()));
+    }
+
+    @Test
+    void shouldSortAFileThroughRunAsMainWould(@TempDir Path folder) throws IOException {
+
+        Path input = Files.writeString(folder.resolve("names.txt"), "Leo Gardner\nCher\nMarin Alvarez\n");
+        Path output = folder.resolve("sorted.txt");
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        ByteArrayOutputStream messages = new ByteArrayOutputStream();
+
+        int exitCode = NameSorterApp.run(
+                new String[] {input.toString(), output.toString()},
+                InputStream.nullInputStream(),
+                new PrintStream(out, true, StandardCharsets.UTF_8),
+                new PrintStream(messages, true, StandardCharsets.UTF_8));
+
+        assertEquals(NameSorterApp.SUCCESS, exitCode);
+        assertEquals(List.of("Marin Alvarez", "Leo Gardner"), Files.readAllLines(output));
+        assertEquals("Marin Alvarez\nLeo Gardner\n", out.toString(StandardCharsets.UTF_8).replace("\r\n", "\n"));
+        assertTrue(messages.toString(StandardCharsets.UTF_8).contains("Line 2: Cher"));
+    }
+
+    @Test
+    void shouldReadStandardInputThroughRun(@TempDir Path folder) throws IOException {
+
+        Path output = folder.resolve("sorted.txt");
+
+        int exitCode = NameSorterApp.run(
+                new String[] {"-", output.toString()},
+                new ByteArrayInputStream("Leo Gardner\nMarin Alvarez\n".getBytes(StandardCharsets.UTF_8)),
+                new PrintStream(new ByteArrayOutputStream(), true, StandardCharsets.UTF_8),
+                new PrintStream(new ByteArrayOutputStream(), true, StandardCharsets.UTF_8));
+
+        assertEquals(NameSorterApp.SUCCESS, exitCode);
+        assertEquals(List.of("Marin Alvarez", "Leo Gardner"), Files.readAllLines(output));
+    }
+
+    @Test
+    void shouldReturnAUsageErrorFromRunForBadArguments() {
+
+        ByteArrayOutputStream messages = new ByteArrayOutputStream();
+
+        int exitCode = NameSorterApp.run(
+                new String[0],
+                InputStream.nullInputStream(),
+                new PrintStream(new ByteArrayOutputStream(), true, StandardCharsets.UTF_8),
+                new PrintStream(messages, true, StandardCharsets.UTF_8));
+
+        assertEquals(NameSorterApp.USAGE_ERROR, exitCode);
+        assertTrue(messages.toString(StandardCharsets.UTF_8).contains("Usage: name-sorter"));
+    }
+
+    @Test
+    void shouldLeaveTheInputAloneWhenRunIsGivenALinkToIt(@TempDir Path folder) throws IOException {
+
+        Path input = Files.writeString(folder.resolve("real.txt"), "Zed Adams\nCher\n");
+        Path link = Files.createLink(folder.resolve("other.txt"), input);
+        ByteArrayOutputStream messages = new ByteArrayOutputStream();
+
+        int exitCode = NameSorterApp.run(
+                new String[] {input.toString(), link.toString()},
+                InputStream.nullInputStream(),
+                new PrintStream(new ByteArrayOutputStream(), true, StandardCharsets.UTF_8),
+                new PrintStream(messages, true, StandardCharsets.UTF_8));
+
+        assertEquals(NameSorterApp.USAGE_ERROR, exitCode);
+        assertEquals(List.of("Zed Adams", "Cher"), Files.readAllLines(input));
+        assertTrue(messages.toString(StandardCharsets.UTF_8).contains("must be different"));
+    }
+
+    @Test
+    void shouldAcceptAnySorterThatImplementsTheInterface() {
+
+        // A sorter that gives the names in reverse input order, so the app's result can only
+        // come from this sorter.
+        StreamSorter reversing = names -> {
+            List<PersonName> all = new ArrayList<>();
+            for (PersonName name; (name = names.next()) != null; ) {
+                all.add(0, name);
+            }
+            return SortedNames.of(all);
+        };
+
+        List<String> written = new ArrayList<>();
+        NameSorterApp app = new NameSorterApp(
+                lines("Marin Alvarez", "Leo Gardner"),
+                new NameParser(),
+                reversing,
+                () -> name -> written.add(name.getFullName()),
+                new PrintStream(new ByteArrayOutputStream(), true, StandardCharsets.UTF_8));
+
+        assertEquals(NameSorterApp.SUCCESS, app.run());
+        assertEquals(List.of("Leo Gardner", "Marin Alvarez"), written);
     }
 
     @Test

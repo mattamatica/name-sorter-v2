@@ -59,10 +59,10 @@ class NameParserTest {
         assertEquals(2, parsed.getInvalidCount());
         assertEquals(2, invalid.size());
 
-        assertEquals(2, invalid.get(0).getLineNumber());
-        assertEquals("Cher", invalid.get(0).getName());
+        assertEquals(2, invalid.get(0).lineNumber());
+        assertEquals("Cher", invalid.get(0).name());
 
-        assertEquals(4, invalid.get(1).getLineNumber());
+        assertEquals(4, invalid.get(1).lineNumber());
     }
 
     @Test
@@ -76,8 +76,8 @@ class NameParserTest {
         assertEquals(List.of("Beethoven, Ludwig van", "Janet Parsons"), fullNames(parsed));
 
         assertEquals(1, invalid.size());
-        assertEquals(2, invalid.get(0).getLineNumber());
-        assertEquals("Expected at most one comma", invalid.get(0).getReason());
+        assertEquals(2, invalid.get(0).lineNumber());
+        assertEquals("Expected at most one comma", invalid.get(0).reason());
     }
 
     @Test
@@ -89,7 +89,7 @@ class NameParserTest {
 
         // "Madonna" has not been read yet.
         assertEquals(1, invalid.size());
-        assertEquals("Cher", invalid.get(0).getName());
+        assertEquals("Cher", invalid.get(0).name());
     }
 
     @Test
