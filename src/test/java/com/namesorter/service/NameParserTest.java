@@ -66,6 +66,21 @@ class NameParserTest {
     }
 
     @Test
+    void shouldParseNamesWithACommaAndReportTheReasonForABadOne() throws IOException {
+
+        ParsedNames parsed = parse(
+                "Beethoven, Ludwig van",
+                "Smith, John, Paul",
+                "Janet Parsons");
+
+        assertEquals(List.of("Beethoven, Ludwig van", "Janet Parsons"), fullNames(parsed));
+
+        assertEquals(1, invalid.size());
+        assertEquals(2, invalid.get(0).getLineNumber());
+        assertEquals("Expected at most one comma", invalid.get(0).getReason());
+    }
+
+    @Test
     void shouldReportAnInvalidLineAsSoonAsItIsRead() throws IOException {
 
         ParsedNames parsed = parse("Cher", "Janet Parsons", "Madonna");

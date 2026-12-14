@@ -4,7 +4,8 @@ Sorts a list of names by last name, then by given names. It prints the sorted li
 `sorted-names-list.txt` in the working directory.
 
 Each name has one to three given names followed by a last name, for example
-`Hunter Uriah Mathew Clarke`.
+`Hunter Uriah Mathew Clarke`. A last name of more than one word is written first, with a comma:
+`van Beethoven, Ludwig` (see [Last names of more than one word](#last-names-of-more-than-one-word)).
 
 ## Requirements
 
@@ -47,7 +48,8 @@ named `-`, write it as `./-`.
   and Windows and Unix line endings are both accepted. Input in another encoding is refused with
   a clear message.
 - Blank lines are skipped.
-- A line that is not a valid name (one word only, or more than three given names) is reported
+- A line that is not a valid name (one word only, more than three given names, or more than
+  one comma) is reported
   with its line number, as soon as it is read, and left out. The other names are still sorted.
 - Standard output holds only the sorted names. The invalid lines, a short summary and any errors
   go to standard error.
@@ -73,6 +75,25 @@ chunks, it needed about 3.7 GB.
 The brief's example input has `Vaugh Lewis` but its expected output has `Vaughn Lewis`. This looks
 like a typo in the brief, so `common/unsorted-names-list.txt` uses `Vaughn Lewis` to keep the input
 and the expected list consistent.
+
+## Last names of more than one word
+
+Without a comma, the last word of a line is the last name. The program cannot tell from the text
+alone that `Ludwig van Beethoven` has the last name `van Beethoven`, because `van` could also be a
+given name. To show where the last name starts, write it first, followed by a comma:
+
+| Line                       | Last name       | Given names       | Sorts under |
+|----------------------------|-----------------|-------------------|-------------|
+| `Ludwig van Beethoven`     | `Beethoven`     | `Ludwig`, `van`   | B           |
+| `Beethoven, Ludwig van`    | `Beethoven`     | `Ludwig`, `van`   | B           |
+| `van Beethoven, Ludwig`    | `van Beethoven` | `Ludwig`          | V           |
+| `de la Cruz, Maria Elena`  | `de la Cruz`    | `Maria`, `Elena`  | D           |
+
+- A line can have at most one comma, with a last name before it and one to three given names
+  after it.
+- The two forms can be mixed in one list. `John Smith` and `Smith, John` sort next to each other.
+- Names are written out as they were read, with the comma, so the output can be sorted again.
+- A last name of several words is compared word by word: `De Vries` sorts before `Devries`.
 
 ## Sort order
 
@@ -126,7 +147,7 @@ From the repository root:
 
 | Test class                                 | What it covers                                      |
 |--------------------------------------------|-----------------------------------------------------|
-| `PersonNameTest`                           | Parsing names, and name equality                    |
+| `PersonNameTest`                           | Parsing names, with and without a comma, and name equality |
 | `NameOrderTest`                            | The sort order between two names                    |
 | `NameParserTest`                           | Blank lines, invalid lines and their line numbers   |
 | `NameSorterTest`                           | Sorting lists in memory                             |

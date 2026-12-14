@@ -67,6 +67,26 @@ class ExternalNameSorterTest {
     }
 
     @Test
+    void shouldReadNamesWithACommaBackFromTheRunFiles() throws IOException {
+
+        // Each name is written to a run file and parsed again. If the comma were lost,
+        // "van Beethoven" would come back with "Beethoven" as its last name and sort under B.
+        List<String> input = List.of(
+                "van Beethoven, Ludwig", "Clara Schumann", "Johann Sebastian Bach", "Anna Vaughn");
+
+        List<String> inMemory = fullNames(new NameSorter().sort(
+                input.stream().map(PersonName::new).toList()));
+
+        try (SortedNames sorted = sorter(1, 2).sort(source(input))) {
+
+            assertEquals(inMemory, fullNames(sorted));
+            assertEquals(
+                    List.of("Johann Sebastian Bach", "Clara Schumann", "van Beethoven, Ludwig", "Anna Vaughn"),
+                    fullNames(sorted));
+        }
+    }
+
+    @Test
     void shouldSortAnInputOfExactlyOneChunk() throws IOException {
 
         try (SortedNames sorted = sorter(2, 2).sort(source("Leo Gardner", "Marin Alvarez"))) {

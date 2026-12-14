@@ -88,6 +88,43 @@ class NameOrderTest {
         assertEquals("José María García", key.fullName());
     }
 
+    @Test
+    void shouldSortByTheWholeLastNameBeforeAComma() {
+
+        // Written with the comma after "Beethoven", the name sorts under B.
+        assertSortsBefore("Johann Sebastian Bach", "Beethoven, Ludwig van");
+        assertSortsBefore("Beethoven, Ludwig van", "Clara Schumann");
+
+        // Written with "van" before the comma, it sorts under V.
+        assertSortsBefore("Clara Schumann", "van Beethoven, Ludwig");
+        assertSortsBefore("van Beethoven, Ludwig", "Anna Vaughn");
+    }
+
+    @Test
+    void shouldSortTheTwoFormsOfOneNameTogether() {
+
+        // Same last name and given names: only the full text differs.
+        assertSortsBefore("Adam Smith", "John Smith");
+        assertSortsBefore("John Smith", "Smith, John");
+        assertSortsBefore("Smith, John", "Paul Smith");
+    }
+
+    @Test
+    void shouldSortALastNameOfSeveralWordsWordByWord() {
+
+        // The space between words sorts before any letter: "de vries" before "devries".
+        assertSortsBefore("De Vries, Jan", "Jan Devries");
+    }
+
+    @Test
+    void shouldBuildAKeyFromALastNameOfSeveralWords() {
+
+        NameOrder.SortKey key = order.keyOf(new PersonName("de la Cruz, María"));
+
+        assertEquals("de la cruz", key.lastName());
+        assertEquals(List.of("maria"), key.givenNames());
+    }
+
     private void assertSortsBefore(String earlier, String later) {
 
         PersonName first = new PersonName(earlier);
