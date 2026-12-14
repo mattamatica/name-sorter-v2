@@ -23,17 +23,26 @@ public class ConsoleNameWriter implements NameWriter {
     }
 
     @Override
-    public void write(Iterable<PersonName> names)
-            throws IOException {
+    public Output open() {
 
-        for (PersonName person : names) {
-            out.println(person.getFullName());
-        }
+        return new Output() {
 
-        out.flush();
+            @Override
+            public void write(PersonName name) {
+                out.println(name.getFullName());
+            }
 
-        if (out.checkError()) {
-            throw new IOException("Could not write the names to standard output");
-        }
+            @Override
+            public void commit() throws IOException {
+
+                out.flush();
+
+                // Checked once at the end: checkError() flushes, so calling it for every name
+                // would make the output slow.
+                if (out.checkError()) {
+                    throw new IOException("Could not write the names to standard output");
+                }
+            }
+        };
     }
 }

@@ -107,7 +107,7 @@ class ExternalNameSorterTest {
     @Test
     void shouldGiveTheSameNamesEachTimeTheResultIsRead() throws IOException {
 
-        // Composite writers read the result once for each writer.
+        // SortedNames promises that the result can be read more than once.
         try (SortedNames sorted = sorter(2, 2).sort(
                 source("Leo Gardner", "Marin Alvarez", "Janet Parsons", "Vaughn Lewis"))) {
 

@@ -29,8 +29,7 @@ public class FileNameWriter implements NameWriter {
     }
 
     @Override
-    public void write(Iterable<PersonName> names)
-            throws IOException {
+    public Output open() throws IOException {
 
         if (Files.isDirectory(filePath)) {
             throw new IOException(filePath + " is a directory");
@@ -44,27 +43,49 @@ public class FileNameWriter implements NameWriter {
         Path temporary = target.resolveSibling(
                 "." + target.getFileName() + "." + UUID.randomUUID() + ".tmp");
 
-        try {
-
-            writeLines(temporary, names);
-
-            moveOver(temporary, target);
-
-        } finally {
-
-            // Does nothing once the move has succeeded.
-            Files.deleteIfExists(temporary);
-        }
+        return new FileOutput(
+                Files.newBufferedWriter(temporary, StandardCharsets.UTF_8),
+                temporary,
+                target);
     }
 
-    private static void writeLines(Path file, Iterable<PersonName> names)
-            throws IOException {
+    /** Writes to the temporary file. A commit moves it over the target; a close deletes it. */
+    private static final class FileOutput implements Output {
 
-        try (BufferedWriter out = Files.newBufferedWriter(file, StandardCharsets.UTF_8)) {
+        private final BufferedWriter out;
+        private final Path temporary;
+        private final Path target;
 
-            for (PersonName person : names) {
-                out.write(person.getFullName());
-                out.newLine();
+        FileOutput(BufferedWriter out, Path temporary, Path target) {
+
+            this.out = out;
+            this.temporary = temporary;
+            this.target = target;
+        }
+
+        @Override
+        public void write(PersonName name) throws IOException {
+
+            out.write(name.getFullName());
+            out.newLine();
+        }
+
+        @Override
+        public void commit() throws IOException {
+
+            out.close();
+
+            moveOver(temporary, target);
+        }
+
+        @Override
+        public void close() throws IOException {
+
+            try {
+                out.close();
+            } finally {
+                // Does nothing once the move has succeeded.
+                Files.deleteIfExists(temporary);
             }
         }
     }

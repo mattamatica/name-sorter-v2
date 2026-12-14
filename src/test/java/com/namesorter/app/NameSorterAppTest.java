@@ -34,11 +34,7 @@ class NameSorterAppTest {
 
     private final List<String> written = new ArrayList<>();
 
-    private final NameWriter recordingWriter = names -> {
-        for (PersonName name : names) {
-            written.add(name.getFullName());
-        }
-    };
+    private final NameWriter recordingWriter = () -> name -> written.add(name.getFullName());
 
     @Test
     void shouldWriteSortedNamesAndReturnSuccess() {
@@ -77,7 +73,7 @@ class NameSorterAppTest {
     @Test
     void shouldReturnFileErrorWhenTheOutputCannotBeWritten() {
 
-        NameWriter failingWriter = names -> {
+        NameWriter failingWriter = () -> {
             throw new IOException("Disk full");
         };
 

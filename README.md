@@ -117,7 +117,7 @@ touching the others:
 | Read     | `reader`  | `NameReader` (interface) opens a `LineSource`, which gives one line at a time; `FileNameReader`, `StandardInputNameReader`. Both apply the same UTF-8 rules (`Utf8LineSource`) |
 | Validate | `service` | `NameParser` returns `ParsedNames`, which gives one valid name at a time and reports invalid lines |
 | Sort     | `service` | `ExternalNameSorter` sorts chunks with `NameSorter`, and merges them from temporary files (`SortedRuns`) if there is more than one. The order is `NameOrder` (a `KeyedOrder`, which is a `Comparator`) |
-| Write    | `writer`  | `NameWriter` (interface), `ConsoleNameWriter`, `FileNameWriter`, and `CompositeNameWriter` to send to both |
+| Write    | `writer`  | `NameWriter` (interface) opens an output that takes one name at a time; `ConsoleNameWriter`, `FileNameWriter`, and `CompositeNameWriter`, which reads the names once and gives each name to both |
 
 No step holds the whole list: each one takes names from the step before as it needs them.
 
@@ -155,7 +155,7 @@ From the repository root:
 | `SampleListsTest`                          | Sorts the lists in `common/` and compares them, line by line, with the expected lists (including a 1,164-name list) |
 | `FileNameReaderTest`                       | Reading files, missing files, directories           |
 | `StandardInputNameReaderTest`              | Reading standard input, and not closing it          |
-| `ConsoleNameWriterTest`, `FileNameWriterTest`, `CompositeNameWriterTest` | The writers               |
+| `ConsoleNameWriterTest`, `FileNameWriterTest`, `CompositeNameWriterTest` | The writers: one read of the names, a failed writer does not stop the others, and a file is replaced only on commit |
 | `NameSorterAppTest`                        | The whole run: exit codes, reported errors, a list sorted in chunks, and `-` for standard input |
 
 ## Continuous integration

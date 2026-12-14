@@ -134,6 +134,21 @@ class FileNameWriterTest {
     }
 
     @Test
+    void shouldKeepTheExistingFileWhenClosedWithoutACommit()
+            throws IOException {
+
+        Path file = tempDir.resolve("sorted.txt");
+        Files.write(file, List.of("Old Name"));
+
+        try (NameWriter.Output output = new FileNameWriter(file.toString()).open()) {
+            output.write(new PersonName("James Anderson"));
+        }
+
+        assertEquals(List.of("Old Name"), Files.readAllLines(file));
+        assertEquals(List.of(file), filesIn(tempDir));
+    }
+
+    @Test
     void shouldLeaveNoTemporaryFileAfterAFailedWrite()
             throws IOException {
 
