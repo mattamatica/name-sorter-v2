@@ -76,14 +76,16 @@ class ExternalNameSorterTest {
     @Test
     void shouldKeepEqualNamesInInputOrderAcrossRuns() throws IOException {
 
-        // These names are equal in the order: only their case differs. With one name per
-        // run, they can only stay in input order if the merge is stable.
-        List<String> input = List.of("anna smith", "Anna Smith", "ANNA SMITH", "Adam Smith");
+        // NameOrder gives no two different names the same place, so this order compares only
+        // last names. With one name per run, the Smiths can only stay in input order if the
+        // merge is stable.
+        KeyedOrder<String> byLastName = name -> name.getLastName().toLowerCase(Locale.ROOT);
+        List<String> input = List.of("Zoe Smith", "Anna Smith", "Mia Smith", "Adam Jones");
 
-        try (SortedNames sorted = sorter(1, 2).sort(source(input))) {
+        try (SortedNames sorted = new ExternalNameSorter(byLastName, 1, 2, temporary).sort(source(input))) {
 
             assertEquals(
-                    List.of("Adam Smith", "anna smith", "Anna Smith", "ANNA SMITH"),
+                    List.of("Adam Jones", "Zoe Smith", "Anna Smith", "Mia Smith"),
                     fullNames(sorted));
         }
     }

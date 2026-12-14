@@ -40,13 +40,33 @@ class NameOrderTest {
     }
 
     @Test
-    void shouldIgnoreCase() {
+    void shouldIgnoreCaseInTheWords() {
 
-        assertEquals(
-                0,
-                order.compare(
-                        new PersonName("James Anderson"),
-                        new PersonName("james anderson")));
+        // With case, "B" would sort before "a".
+        assertSortsBefore("anna adams", "Bob Adams");
+    }
+
+    @Test
+    void shouldBreakATieOfCaseOnlyWithCase() {
+
+        assertSortsBefore("James Anderson", "james anderson");
+    }
+
+    @Test
+    void shouldGiveTheSameResultForEitherInputOrderWhenNamesDifferOnlyInCase() {
+
+        NameSorter sorter = new NameSorter(order);
+        List<String> expected = List.of("James Anderson", "james anderson");
+
+        for (List<String> input : List.of(expected, List.of("james anderson", "James Anderson"))) {
+
+            List<String> sorted = sorter.sort(input.stream().map(PersonName::new).toList())
+                    .stream()
+                    .map(PersonName::getFullName)
+                    .toList();
+
+            assertEquals(expected, sorted, "input " + input);
+        }
     }
 
     @Test

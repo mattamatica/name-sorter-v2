@@ -108,7 +108,15 @@ public class LocaleNameOrder implements KeyedOrder<LocaleNameOrder.SortKey> {
                 return result;
             }
 
-            return fullName.compareToIgnoreCase(other.fullName);
+            result = fullName.compareToIgnoreCase(other.fullName);
+
+            if (result != 0) {
+                return result;
+            }
+
+            // Names that differ only in case: a fixed order, so that the input order never
+            // decides it.
+            return fullName.compareTo(other.fullName);
         }
     }
 }

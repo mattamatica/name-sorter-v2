@@ -126,8 +126,9 @@ given name. To show where the last name starts, write it first, followed by a co
    `Adam Carter` before `Adam James Carter`.
 
 Case and accents are ignored (`José` sorts as `jose`), but hyphens and apostrophes count, so
-`El-Sayed` sorts before `Elliott`. Names that are still equal are compared by their full text, so
-the result does not depend on the input order.
+`El-Sayed` sorts before `Elliott`. Names that are still equal are compared by their full text,
+first ignoring case, then with case (`James Anderson` before `james anderson`), so the result does
+not depend on the input order.
 
 ### Language-aware order
 

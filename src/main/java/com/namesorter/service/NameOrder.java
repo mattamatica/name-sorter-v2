@@ -15,8 +15,9 @@ import java.util.regex.Pattern;
  *       "Adam Carter" before "Adam James Carter".</li>
  *   <li>Case and accents are ignored: "José" sorts as "jose".</li>
  *   <li>Hyphens and apostrophes count: "El-Sayed" sorts before "Elliott".</li>
- *   <li>Names that are still equal are compared by their full text, ignoring case, so the
- *       result does not depend on the input order.</li>
+ *   <li>Names that are still equal are compared by their full text, first ignoring case, then
+ *       with case ("James Anderson" before "james anderson"), so the result does not depend on
+ *       the input order.</li>
  * </ul>
  *
  * <p>{@link java.text.Collator} is not used here because it ignores hyphens: it would sort
@@ -69,7 +70,15 @@ public class NameOrder implements KeyedOrder<NameOrder.SortKey> {
                 return result;
             }
 
-            return fullName.compareToIgnoreCase(other.fullName);
+            result = fullName.compareToIgnoreCase(other.fullName);
+
+            if (result != 0) {
+                return result;
+            }
+
+            // Names that differ only in case: a fixed order, so that the input order never
+            // decides it.
+            return fullName.compareTo(other.fullName);
         }
     }
 }

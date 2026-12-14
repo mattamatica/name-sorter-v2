@@ -139,6 +139,15 @@ class LocaleNameOrderTest {
         assertFalse(LocaleNameOrder.hasRulesFor(Locale.ROOT));
     }
 
+    @Test
+    void shouldGiveTheSameResultForEitherInputOrderWhenNamesDifferOnlyInCase() {
+
+        List<String> expected = List.of("James Anderson", "james anderson");
+
+        assertEquals(expected, sorted(SWEDISH, "James Anderson", "james anderson"));
+        assertEquals(expected, sorted(SWEDISH, "james anderson", "James Anderson"));
+    }
+
     private static List<String> sorted(LocaleNameOrder order, String... names) {
 
         return new NameSorter(order).sort(Arrays.stream(names).map(PersonName::new).toList())
