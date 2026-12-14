@@ -43,26 +43,26 @@ class PersonNameTest {
     }
 
     @Test
-    void shouldRejectNullName() {
+    void shouldTreatNullAsAProgrammingErrorNotAnInvalidName() {
 
-        assertThrows(
+        IllegalArgumentException e = assertThrows(
                 IllegalArgumentException.class,
                 () -> new PersonName(null));
+
+        // The parser reports only InvalidNameException as an invalid line.
+        assertFalse(e instanceof InvalidNameException);
     }
 
     @Test
     void shouldRejectEmptyName() {
-
-        assertThrows(
-                IllegalArgumentException.class,
-                () -> new PersonName(""));
+        assertRejected("", "Name cannot be empty");
     }
 
     @Test
     void shouldRejectWhitespaceOnlyName() {
 
         assertThrows(
-                IllegalArgumentException.class,
+                InvalidNameException.class,
                 () -> new PersonName("   "));
     }
 
@@ -70,7 +70,7 @@ class PersonNameTest {
     void shouldRejectSingleWordName() {
 
         assertThrows(
-                IllegalArgumentException.class,
+                InvalidNameException.class,
                 () -> new PersonName("Anderson"));
     }
 
@@ -78,7 +78,7 @@ class PersonNameTest {
     void shouldRejectMoreThanThreeGivenNames() {
 
         assertThrows(
-                IllegalArgumentException.class,
+                InvalidNameException.class,
                 () -> new PersonName(
                         "John Michael David James Smith"));
     }
@@ -179,7 +179,7 @@ class PersonNameTest {
     void shouldRejectANameOfOnlyUnicodeSpaces() {
 
         assertThrows(
-                IllegalArgumentException.class,
+                InvalidNameException.class,
                 () -> new PersonName("\u00A0\u3000"));
     }
 
@@ -255,8 +255,8 @@ class PersonNameTest {
 
     private static void assertRejected(String text, String reason) {
 
-        IllegalArgumentException e = assertThrows(
-                IllegalArgumentException.class,
+        InvalidNameException e = assertThrows(
+                InvalidNameException.class,
                 () -> new PersonName(text));
 
         assertEquals(reason, e.getMessage());

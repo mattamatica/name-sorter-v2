@@ -1,6 +1,7 @@
 package com.namesorter.service;
 
 import com.namesorter.model.InvalidName;
+import com.namesorter.model.InvalidNameException;
 import com.namesorter.model.PersonName;
 import com.namesorter.model.Whitespace;
 import com.namesorter.reader.LineSource;
@@ -50,7 +51,7 @@ public class ParsedNames implements NameSource {
 
                 return person;
 
-            } catch (IllegalArgumentException e) {
+            } catch (InvalidNameException e) {
 
                 invalidCount++;
 

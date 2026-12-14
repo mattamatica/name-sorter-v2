@@ -15,7 +15,7 @@ import java.util.List;
  * </ul>
  *
  * <p>The full name is kept as it was written, so a name is read back the same way from a file.
- * The constructor rejects text that is not such a name. The order names are sorted in is defined
+ * The constructor throws {@link InvalidNameException} for text that is not such a name. The order names are sorted in is defined
  * separately, by {@link com.namesorter.service.NameOrder}.
  */
 public class PersonName {
@@ -28,8 +28,12 @@ public class PersonName {
 
     public PersonName(String fullName) {
 
-        if (fullName == null || Whitespace.strip(fullName).isEmpty()) {
-            throw new IllegalArgumentException(
+        if (fullName == null) {
+            throw new IllegalArgumentException("fullName must not be null");
+        }
+
+        if (Whitespace.strip(fullName).isEmpty()) {
+            throw new InvalidNameException(
                     "Name cannot be empty");
         }
 
@@ -42,7 +46,7 @@ public class PersonName {
             String[] parts = Whitespace.words(this.fullName);
 
             if (parts.length < 2 || parts.length > 4) {
-                throw new IllegalArgumentException(
+                throw new InvalidNameException(
                         "Expected 1-3 given names and a surname");
             }
 
@@ -54,7 +58,7 @@ public class PersonName {
         } else {
 
             if (this.fullName.indexOf(LAST_NAME_SEPARATOR, comma + 1) >= 0) {
-                throw new IllegalArgumentException(
+                throw new InvalidNameException(
                         "Expected at most one comma");
             }
 
@@ -62,14 +66,14 @@ public class PersonName {
             String given = Whitespace.strip(this.fullName.substring(comma + 1));
 
             if (last.isEmpty()) {
-                throw new IllegalArgumentException(
+                throw new InvalidNameException(
                         "Expected a surname before the comma");
             }
 
             String[] givenParts = given.isEmpty() ? new String[0] : Whitespace.words(given);
 
             if (givenParts.length < 1 || givenParts.length > 3) {
-                throw new IllegalArgumentException(
+                throw new InvalidNameException(
                         "Expected 1-3 given names after the comma");
             }
 
