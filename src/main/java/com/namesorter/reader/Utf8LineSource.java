@@ -14,7 +14,7 @@ import java.nio.charset.CharacterCodingException;
  */
 final class Utf8LineSource implements LineSource {
 
-    private static final String BYTE_ORDER_MARK = "﻿";
+    private static final String BYTE_ORDER_MARK = "\uFEFF";
 
     private final BufferedReader in;
     private final String inputName;

@@ -36,7 +36,7 @@ class StandardInputNameReaderTest {
 
         assertEquals(
             List.of("Janet Parsons", "Marin Alvarez"),
-            readAll(utf8("﻿Janet Parsons\nMarin Alvarez\n"))
+            readAll(utf8("\uFEFFJanet Parsons\nMarin Alvarez\n"))
         );
     }
 
