@@ -55,12 +55,57 @@ class LocaleNameOrderTest {
     }
 
     @Test
-    void shouldIgnoreHyphensAsTheLanguageRulesDo() {
+    void shouldSortAHyphenatedNameAsSeparateWords() {
 
-        // The one rule that differs from NameOrder, where "El-Sayed" comes first.
+        // "El", "Sayed" against "Elliott": the shorter word "El" comes first, as in NameOrder.
+        // A collator alone would ignore the hyphen and sort "ElSayed" after "Elliott".
         assertEquals(
-                List.of("Mark Elliott", "Omar El-Sayed"),
-                sorted(ENGLISH, "Omar El-Sayed", "Mark Elliott"));
+                List.of("Omar El-Sayed", "Mark Elliott"),
+                sorted(ENGLISH, "Mark Elliott", "Omar El-Sayed"));
+
+        assertEquals(
+                List.of("Omar El-Sayed", "Mark Elliott"),
+                sorted(SWEDISH, "Mark Elliott", "Omar El-Sayed"));
+    }
+
+    @Test
+    void shouldSortANameWithAnApostropheAsSeparateWords() {
+
+        // "D", "Angelo" before "Dangelo", and "O", "Brien" before "Obama", as in NameOrder.
+        assertEquals(
+                List.of("Rosa D'Angelo", "Ben Dangelo", "Liam O'Brien", "Ada Obama"),
+                sorted(ENGLISH, "Ben Dangelo", "Ada Obama", "Rosa D'Angelo", "Liam O'Brien"));
+    }
+
+    @Test
+    void shouldTreatTypographicApostrophesAndUnicodeHyphensTheSame() {
+
+        // U+2019 is the apostrophe word processors type; U+2010 and U+2011 are hyphens.
+        assertEquals(0, compareWithoutFullText(ENGLISH, "Liam O'Brien", "Liam O\u2019Brien"));
+        assertEquals(0, compareWithoutFullText(ENGLISH, "Omar El-Sayed", "Omar El\u2010Sayed"));
+        assertEquals(0, compareWithoutFullText(ENGLISH, "Omar El-Sayed", "Omar El\u2011Sayed"));
+    }
+
+    @Test
+    void shouldSplitAHyphenatedGivenNameToo() {
+
+        assertEquals(
+                List.of("Mary-Jane Smith", "Maryanne Smith"),
+                sorted(ENGLISH, "Maryanne Smith", "Mary-Jane Smith"));
+    }
+
+    @Test
+    void shouldIgnoreAHyphenAtTheStartOrEndOfAWord() {
+        assertEquals(0, compareWithoutFullText(ENGLISH, "Anna -Smith-", "Anna Smith"));
+    }
+
+    @Test
+    void shouldBuildOneKeyForEachPartOfAWord() {
+
+        LocaleNameOrder.SortKey key = ENGLISH.keyOf(new PersonName("Mary-Jane El-Sayed"));
+
+        assertEquals(2, key.lastName().size());
+        assertEquals(2, key.givenNames().size());
     }
 
     @Test

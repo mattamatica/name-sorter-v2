@@ -124,13 +124,14 @@ the command line. A file whose name starts with `--` is given as `./--name`.
 | Names                           | Default order                  | `--locale sv`                  |
 |---------------------------------|--------------------------------|--------------------------------|
 | `Sven Åberg`, `Anna Berg`, `Lars Zetterberg` | Åberg, Berg, Zetterberg | Berg, Zetterberg, Åberg |
-| `Omar El-Sayed`, `Mark Elliott` | El-Sayed, Elliott              | Elliott, El-Sayed              |
+| `Omar El-Sayed`, `Mark Elliott` | El-Sayed, Elliott              | El-Sayed, Elliott              |
 
 - The structure of the order does not change: last name, then each given name, then the full text.
   Only the comparison of each word changes.
-- Hyphens and apostrophes are ignored, as the language rules say, so `El-Sayed` sorts as
-  `ElSayed`. This is the one difference from the default order for English names, so the default
-  order is kept for the brief's lists.
+- Hyphens and apostrophes separate words, as spaces do: `El-Sayed` is compared as `El`, `Sayed`,
+  so it sorts before `Elliott`, as in the default order. (The `Collator` alone would ignore them
+  and sort `El-Sayed` after `Elliott`.) With `en`, `de`, `fr` or `es`, the sample lists sort into
+  exactly the expected order.
 - A language that Java has no sort rules for, such as `xx`, is refused with exit code 1.
 - The order uses Java's `Collator`. It is slower than the default order: 5 million names take
   about 37 s instead of 26 s, in the same 64 MB heap.
@@ -158,7 +159,8 @@ accents. Building a key costs more than comparing two, so `NameSorter` builds on
 before it sorts, instead of two for every comparison. This makes a sort of a million names about
 five times faster. `NameOrder` keeps no state, so one instance can be shared between threads.
 `LocaleNameOrder` builds the same kind of key with a `Collator`, one word at a time, and stores
-each word's key as the collator's bytes.
+each word's key as the collator's bytes. It splits words at hyphens and apostrophes first, so that
+they sort as they do in the default order.
 
 `ExternalNameSorter` is an external merge sort. When a merge would open more than 64 files, groups
 of files are first merged into longer ones, so the program stays below the operating system's
@@ -180,11 +182,11 @@ From the repository root:
 |--------------------------------------------|-----------------------------------------------------|
 | `PersonNameTest`                           | Parsing names, with and without a comma, and name equality |
 | `NameOrderTest`                            | The sort order between two names                    |
-| `LocaleNameOrderTest`                      | The order with `--locale`: Swedish, German, Turkish and English rules |
+| `LocaleNameOrderTest`                      | The order with `--locale`: Swedish, German, Turkish and English rules, hyphens and apostrophes |
 | `NameParserTest`                           | Blank lines, invalid lines and their line numbers   |
 | `NameSorterTest`                           | Sorting lists in memory                             |
 | `ExternalNameSorterTest`                   | Sorting in chunks with temporary files: the same result as in memory, a stable merge, and deleting the files |
-| `SampleListsTest`                          | Sorts the lists in `common/` and compares them, line by line, with the expected lists (including a 1,164-name list) |
+| `SampleListsTest`                          | Sorts the lists in `common/` and compares them, line by line, with the expected lists (including a 1,164-name list), also with `--locale` `en`, `de`, `fr` and `es` |
 | `FileNameReaderTest`                       | Reading files, missing files, directories           |
 | `StandardInputNameReaderTest`              | Reading standard input, and not closing it          |
 | `ConsoleNameWriterTest`, `FileNameWriterTest`, `CompositeNameWriterTest` | The writers: one read of the names, a failed writer does not stop the others, and a file is replaced only on commit |

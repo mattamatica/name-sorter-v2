@@ -7,6 +7,7 @@ import java.text.Collator;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.regex.Pattern;
 
 /**
  * The order names are sorted in, using the alphabet and rules of one language.
@@ -20,10 +21,11 @@ import java.util.Locale;
  *       German and English, "Ö" sorts as "O".</li>
  *   <li>Differences in case, and accents that the language does not treat as separate letters,
  *       are ignored.</li>
- *   <li>Hyphens and apostrophes are ignored, as the language rules say: "El-Sayed" sorts as
- *       "ElSayed", after "Elliott". This is the one rule that differs from {@link NameOrder}.</li>
  *   <li>A last name of several words is compared word by word, as in {@link NameOrder}:
  *       "De Vries" before "Devries".</li>
+ *   <li>Hyphens and apostrophes also separate words: "El-Sayed" is compared as "El", "Sayed",
+ *       so it sorts before "Elliott", as in {@link NameOrder}. A collator alone would ignore
+ *       them and sort "El-Sayed" as "ElSayed", after "Elliott".</li>
  * </ul>
  *
  * <p>Each word's key is stored as the collator's bytes, which are smaller than a
@@ -31,6 +33,12 @@ import java.util.Locale;
  * synchronized, so one instance can be shared between threads.
  */
 public class LocaleNameOrder implements KeyedOrder<LocaleNameOrder.SortKey> {
+
+    /**
+     * What splits a word into parts: hyphens, including the Unicode hyphen (U+2010) and
+     * non-breaking hyphen (U+2011), and apostrophes, including the typographic one (U+2019).
+     */
+    private static final Pattern WORD_PARTS = Pattern.compile("[-\\u2010\\u2011'\\u2019]+");
 
     private final Locale locale;
     private final Collator collator;
@@ -72,12 +80,14 @@ public class LocaleNameOrder implements KeyedOrder<LocaleNameOrder.SortKey> {
     private List<byte[]> wordKeys(List<String> words) {
 
         return words.stream()
-                .map(word -> collator.getCollationKey(word).toByteArray())
+                .flatMap(WORD_PARTS::splitAsStream)
+                .filter(part -> !part.isEmpty())
+                .map(part -> collator.getCollationKey(part).toByteArray())
                 .toList();
     }
 
     /**
-     * A name prepared for sorting: the collator's key for each word of the last name and of the
+     * A name prepared for sorting: the collator's key for each part of the last name and of the
      * given names, and the full text to break ties.
      */
     public record SortKey(List<byte[]> lastName, List<byte[]> givenNames, String fullName)

@@ -21,7 +21,7 @@ import java.util.regex.Pattern;
  *
  * <p>{@link java.text.Collator} is not used here because it ignores hyphens: it would sort
  * "El-Sayed" as "ElSayed", after "Elliott". {@link LocaleNameOrder} uses it, for the rules of
- * one language.
+ * one language, and splits words at hyphens and apostrophes first to keep this order.
  *
  * <p>The rules are in {@link SortKey}. This class keeps no state, so one instance can be shared
  * and used from several threads.

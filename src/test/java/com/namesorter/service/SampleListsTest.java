@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -44,6 +45,20 @@ class SampleListsTest {
         NameSorter comparatorOnly = new NameSorter(new NameOrder()::compare);
 
         assertEquals(readLines(expected), sortedLines(comparatorOnly, input));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @CsvSource({"en", "de", "fr", "es"})
+    void sortsTheLongSampleListIntoTheExpectedOrderWithALocale(String languageTag)
+            throws IOException {
+
+        // The sample names use plain Latin letters, so these languages agree with the default
+        // order, hyphens and apostrophes included.
+        NameSorter withLocale = new NameSorter(new LocaleNameOrder(Locale.forLanguageTag(languageTag)));
+
+        assertEquals(
+                readLines("expected-names-list-long.txt"),
+                sortedLines(withLocale, "unsorted-names-list-long.txt"));
     }
 
     private static List<String> sortedLines(NameSorter sorter, String input)
