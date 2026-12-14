@@ -42,6 +42,13 @@ cat common/unsorted-names-list.txt | ./name-sorter -
 On Windows: `type common\unsorted-names-list.txt | name-sorter.cmd -`. To sort a file that is
 named `-`, write it as `./-`.
 
+To sort with the alphabet of a language, give `--locale` and a language tag (see
+[Language-aware order](#language-aware-order)):
+
+```
+./name-sorter --locale sv common/unsorted-names-list.txt
+```
+
 ## Input and output
 
 - One name per line, in UTF-8, from a file or from standard input. A byte order mark is ignored,
@@ -106,6 +113,28 @@ Case and accents are ignored (`José` sorts as `jose`), but hyphens and apostrop
 `El-Sayed` sorts before `Elliott`. Names that are still equal are compared by their full text, so
 the result does not depend on the input order.
 
+### Language-aware order
+
+By default, accents are removed, so every name sorts as if it were written in plain English
+letters. Some languages have their own alphabet: in Swedish, `Å` and `Ö` are separate letters after
+`Z`, and in Turkish, `ü` is not `u`. To sort with those rules, give `--locale` and a language tag,
+such as `sv`, `de`, `tr` or `de-CH`. `--locale=sv` works too, and the option can come anywhere on
+the command line. A file whose name starts with `--` is given as `./--name`.
+
+| Names                           | Default order                  | `--locale sv`                  |
+|---------------------------------|--------------------------------|--------------------------------|
+| `Sven Åberg`, `Anna Berg`, `Lars Zetterberg` | Åberg, Berg, Zetterberg | Berg, Zetterberg, Åberg |
+| `Omar El-Sayed`, `Mark Elliott` | El-Sayed, Elliott              | Elliott, El-Sayed              |
+
+- The structure of the order does not change: last name, then each given name, then the full text.
+  Only the comparison of each word changes.
+- Hyphens and apostrophes are ignored, as the language rules say, so `El-Sayed` sorts as
+  `ElSayed`. This is the one difference from the default order for English names, so the default
+  order is kept for the brief's lists.
+- A language that Java has no sort rules for, such as `xx`, is refused with exit code 1.
+- The order uses Java's `Collator`. It is slower than the default order: 5 million names take
+  about 37 s instead of 26 s, in the same 64 MB heap.
+
 ## How the code is organized
 
 The source is in `src/main/java/com/namesorter`. The program runs in four
@@ -116,7 +145,7 @@ touching the others:
 |----------|-----------|------------------------------------------------------------------------|
 | Read     | `reader`  | `NameReader` (interface) opens a `LineSource`, which gives one line at a time; `FileNameReader`, `StandardInputNameReader`. Both apply the same UTF-8 rules (`Utf8LineSource`) |
 | Validate | `service` | `NameParser` returns `ParsedNames`, which gives one valid name at a time and reports invalid lines |
-| Sort     | `service` | `ExternalNameSorter` sorts chunks with `NameSorter`, and merges them from temporary files (`SortedRuns`) if there is more than one. The order is `NameOrder` (a `KeyedOrder`, which is a `Comparator`) |
+| Sort     | `service` | `ExternalNameSorter` sorts chunks with `NameSorter`, and merges them from temporary files (`SortedRuns`) if there is more than one. The order is `NameOrder`, or `LocaleNameOrder` with `--locale` (each a `KeyedOrder`, which is a `Comparator`) |
 | Write    | `writer`  | `NameWriter` (interface) opens an output that takes one name at a time; `ConsoleNameWriter`, `FileNameWriter`, and `CompositeNameWriter`, which reads the names once and gives each name to both |
 
 No step holds the whole list: each one takes names from the step before as it needs them.
@@ -128,6 +157,8 @@ order needs only a new `Comparator`. `model.InvalidName` records a rejected line
 accents. Building a key costs more than comparing two, so `NameSorter` builds one key per name
 before it sorts, instead of two for every comparison. This makes a sort of a million names about
 five times faster. `NameOrder` keeps no state, so one instance can be shared between threads.
+`LocaleNameOrder` builds the same kind of key with a `Collator`, one word at a time, and stores
+each word's key as the collator's bytes.
 
 `ExternalNameSorter` is an external merge sort. When a merge would open more than 64 files, groups
 of files are first merged into longer ones, so the program stays below the operating system's
@@ -149,6 +180,7 @@ From the repository root:
 |--------------------------------------------|-----------------------------------------------------|
 | `PersonNameTest`                           | Parsing names, with and without a comma, and name equality |
 | `NameOrderTest`                            | The sort order between two names                    |
+| `LocaleNameOrderTest`                      | The order with `--locale`: Swedish, German, Turkish and English rules |
 | `NameParserTest`                           | Blank lines, invalid lines and their line numbers   |
 | `NameSorterTest`                           | Sorting lists in memory                             |
 | `ExternalNameSorterTest`                   | Sorting in chunks with temporary files: the same result as in memory, a stable merge, and deleting the files |
@@ -156,11 +188,12 @@ From the repository root:
 | `FileNameReaderTest`                       | Reading files, missing files, directories           |
 | `StandardInputNameReaderTest`              | Reading standard input, and not closing it          |
 | `ConsoleNameWriterTest`, `FileNameWriterTest`, `CompositeNameWriterTest` | The writers: one read of the names, a failed writer does not stop the others, and a file is replaced only on commit |
-| `NameSorterAppTest`                        | The whole run: exit codes, reported errors, a list sorted in chunks, and `-` for standard input |
+| `NameSorterAppTest`                        | The whole run: exit codes, reported errors, a list sorted in chunks, `-` for standard input, and the command-line options |
 
 ## Continuous integration
 
 GitHub Actions (`.github/workflows/main.yml`) runs on every push and pull request to `main`, on
 both Ubuntu and Windows. It builds and tests with the Maven Wrapper, then runs the launcher for that system on
 the 1,164-name list, once from the file and once piped to standard input, and compares each output file
-with the expected list.
+with the expected list. It also sorts a short list with `--locale sv` (`--locale=sv` on Windows) and
+compares it with the Swedish order in `src/test/resources/locale`.

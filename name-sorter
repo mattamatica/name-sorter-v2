@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-# Runs the name sorter: ./name-sorter <input-file> [output-file]
+# Runs the name sorter: ./name-sorter [--locale <language>] <input-file> [output-file]
 # Give - as the input file to read standard input: cat names.txt | ./name-sorter -
 # Build it first with: ./mvnw package
 JAR="$(dirname "$0")/target/name-sorter.jar"

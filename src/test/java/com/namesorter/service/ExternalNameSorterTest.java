@@ -13,6 +13,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -49,6 +50,27 @@ class ExternalNameSorterTest {
 
             assertEquals(inMemory, fullNames(sorted));
         }
+    }
+
+    @Test
+    void shouldGiveTheSameOrderAsAnInMemorySortWithALocale() throws IOException {
+
+        LocaleNameOrder swedish = new LocaleNameOrder(Locale.forLanguageTag("sv"));
+
+        List<PersonName> names = new ArrayList<>(longSampleList());
+        names.add(new PersonName("Sven Åberg"));
+        names.add(new PersonName("Eva Östlund"));
+
+        List<String> inMemory = fullNames(new NameSorter(swedish).sort(names));
+
+        try (SortedNames sorted = new ExternalNameSorter(swedish, 10, 3, temporary)
+                .sort(source(names))) {
+
+            assertEquals(inMemory, fullNames(sorted));
+        }
+
+        // Å and Ö come after Z in Swedish, so these two names are last.
+        assertEquals(List.of("Sven Åberg", "Eva Östlund"), inMemory.subList(inMemory.size() - 2, inMemory.size()));
     }
 
     @Test

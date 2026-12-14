@@ -7,6 +7,7 @@ import com.namesorter.reader.NameReader;
 import com.namesorter.reader.StandardInputNameReader;
 import com.namesorter.service.NameParser;
 import com.namesorter.service.ExternalNameSorter;
+import com.namesorter.service.LocaleNameOrder;
 import com.namesorter.service.NameOrder;
 import com.namesorter.writer.NameWriter;
 
@@ -22,10 +23,13 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class NameSorterAppTest {
@@ -116,6 +120,82 @@ class NameSorterAppTest {
         try (Stream<Path> left = Files.list(temporary)) {
             assertEquals(0, left.count(), "temporary files were not deleted");
         }
+    }
+
+    @Test
+    void shouldReadTheFilesWithoutALocale() {
+
+        NameSorterApp.Arguments arguments = NameSorterApp.parseArguments(new String[] {"in.txt"});
+
+        assertEquals("in.txt", arguments.inputFile());
+        assertEquals("sorted-names-list.txt", arguments.outputFile());
+        assertNull(arguments.locale());
+    }
+
+    @Test
+    void shouldReadALocaleInEitherFormAndInAnyPlace() {
+
+        NameSorterApp.Arguments separate =
+                NameSorterApp.parseArguments(new String[] {"--locale", "sv", "in.txt", "out.txt"});
+
+        NameSorterApp.Arguments joined =
+                NameSorterApp.parseArguments(new String[] {"in.txt", "--locale=de-CH"});
+
+        NameSorterApp.Arguments withDash =
+                NameSorterApp.parseArguments(new String[] {"-", "out.txt", "--locale", "sv"});
+
+        assertEquals(Locale.forLanguageTag("sv"), separate.locale());
+        assertEquals("out.txt", separate.outputFile());
+        assertEquals(Locale.forLanguageTag("de-CH"), joined.locale());
+        assertEquals("-", withDash.inputFile());
+        assertEquals("out.txt", withDash.outputFile());
+    }
+
+    @Test
+    void shouldRefuseWrongArguments() {
+
+        assertUsageError("Expected an input file and at most one output file");
+        assertUsageError("Expected an input file and at most one output file", "a.txt", "b.txt", "c.txt");
+        assertUsageError("--locale needs a language, such as sv", "in.txt", "--locale");
+        assertUsageError("--locale is given more than once", "--locale", "sv", "--locale=de", "in.txt");
+        assertUsageError("Unknown option: --reverse", "--reverse", "in.txt");
+    }
+
+    @Test
+    void shouldRefuseALocaleThatCannotBeUsed() {
+
+        assertUsageError(
+                "Not a language tag: \"sv_SE\". Use a tag such as en, sv or de-CH.",
+                "--locale", "sv_SE", "in.txt");
+
+        assertUsageError(
+                "No sort rules for the language \"xx\"",
+                "--locale=xx", "in.txt");
+    }
+
+    @Test
+    void shouldSortWithTheRulesOfTheLocale() {
+
+        written.clear();
+
+        NameSorterApp swedish = new NameSorterApp(
+                lines("Sven Åberg", "Lars Zetterberg", "Anna Berg"),
+                new NameParser(),
+                new ExternalNameSorter(new LocaleNameOrder(Locale.forLanguageTag("sv"))),
+                recordingWriter,
+                new PrintStream(messages, true, StandardCharsets.UTF_8));
+
+        assertEquals(NameSorterApp.SUCCESS, swedish.run());
+        assertEquals(List.of("Anna Berg", "Lars Zetterberg", "Sven Åberg"), written);
+    }
+
+    private static void assertUsageError(String message, String... args) {
+
+        IllegalArgumentException e = assertThrows(
+                IllegalArgumentException.class,
+                () -> NameSorterApp.parseArguments(args));
+
+        assertEquals(message, e.getMessage());
     }
 
     @Test

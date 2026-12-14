@@ -5,7 +5,10 @@ import java.io.UncheckedIOException;
 import java.io.PrintStream;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
 
 import com.namesorter.model.InvalidName;
 
@@ -16,6 +19,8 @@ import com.namesorter.reader.StandardInputNameReader;
 
 import com.namesorter.service.NameParser;
 import com.namesorter.service.ExternalNameSorter;
+import com.namesorter.service.LocaleNameOrder;
+import com.namesorter.service.NameOrder;
 import com.namesorter.service.ParsedNames;
 import com.namesorter.service.SortedNames;
 
@@ -150,24 +155,35 @@ public class NameSorterApp {
     /** As an input file, means "read standard input", as in {@code cat names.txt | name-sorter -}. */
     static final String STANDARD_INPUT = "-";
 
+    static final String USAGE =
+            "Usage: name-sorter [--locale <language>] <input-file> [output-file]\n"
+                    + "Give - as the input file to read standard input.\n"
+                    + "--locale sorts with the alphabet of a language, for example --locale sv"
+                    + " for Swedish.";
+
+    private static final String LOCALE_OPTION = "--locale";
+
+    /** The command line, checked. {@code locale} is {@code null} for the default order. */
+    record Arguments(String inputFile, String outputFile, Locale locale) {
+    }
+
     public static void main(String[] args) {
 
-        if (args.length < 1 || args.length > 2) {
+        Arguments arguments;
 
-            System.err.println(
-                    "Usage: name-sorter <input-file> [output-file]\n"
-                            + "Give - as the input file to read standard input.");
+        try {
+
+            arguments = parseArguments(args);
+
+        } catch (IllegalArgumentException e) {
+
+            System.err.println("Error: " + e.getMessage() + "\n" + USAGE);
 
             System.exit(USAGE_ERROR);
+            return;
         }
 
-        String inputFile = args[0];
-
-        String outputFile = args.length == 2
-                ? args[1]
-                : "sorted-names-list.txt";
-
-        if (isSameFile(inputFile, outputFile)) {
+        if (isSameFile(arguments.inputFile(), arguments.outputFile())) {
 
             System.err.println(
                     "Error: Input and output files must be different.");
@@ -175,14 +191,17 @@ public class NameSorterApp {
             System.exit(USAGE_ERROR);
         }
 
-        NameReader reader = readerFor(inputFile);
+        NameReader reader = readerFor(arguments.inputFile());
 
-        ExternalNameSorter sorter = new ExternalNameSorter();
+        ExternalNameSorter sorter = new ExternalNameSorter(
+                arguments.locale() == null
+                        ? new NameOrder()
+                        : new LocaleNameOrder(arguments.locale()));
 
         NameWriter writer = new CompositeNameWriter(
                 Arrays.asList(
                         new ConsoleNameWriter(),
-                        new FileNameWriter(outputFile)));
+                        new FileNameWriter(arguments.outputFile())));
 
         NameSorterApp app = new NameSorterApp(
                 reader,
@@ -191,6 +210,80 @@ public class NameSorterApp {
                 writer);
 
         System.exit(app.run());
+    }
+
+    /**
+     * Reads {@code [--locale <language>] <input-file> [output-file]}. The option can also be
+     * written {@code --locale=<language>}, and can come anywhere. A file whose name starts with
+     * {@code --} is given as {@code ./--name}.
+     *
+     * @throws IllegalArgumentException with a message for the user, if the arguments are wrong
+     */
+    static Arguments parseArguments(String[] args) {
+
+        List<String> files = new ArrayList<>();
+        String languageTag = null;
+
+        for (int i = 0; i < args.length; i++) {
+
+            String arg = args[i];
+            String tag;
+
+            if (arg.equals(LOCALE_OPTION)) {
+
+                if (i + 1 == args.length) {
+                    throw new IllegalArgumentException(LOCALE_OPTION + " needs a language, such as sv");
+                }
+
+                tag = args[++i];
+
+            } else if (arg.startsWith(LOCALE_OPTION + "=")) {
+
+                tag = arg.substring(LOCALE_OPTION.length() + 1);
+
+            } else if (arg.startsWith("--")) {
+
+                throw new IllegalArgumentException("Unknown option: " + arg);
+
+            } else {
+
+                files.add(arg);
+                continue;
+            }
+
+            if (languageTag != null) {
+                throw new IllegalArgumentException(LOCALE_OPTION + " is given more than once");
+            }
+
+            languageTag = tag;
+        }
+
+        if (files.isEmpty() || files.size() > 2) {
+            throw new IllegalArgumentException("Expected an input file and at most one output file");
+        }
+
+        return new Arguments(
+                files.get(0),
+                files.size() == 2 ? files.get(1) : "sorted-names-list.txt",
+                languageTag == null ? null : localeFor(languageTag));
+    }
+
+    /** The locale for a language tag such as {@code sv} or {@code de-CH}, if Java can sort it. */
+    static Locale localeFor(String languageTag) {
+
+        Locale locale = Locale.forLanguageTag(languageTag);
+
+        if (locale.getLanguage().isEmpty()) {
+            throw new IllegalArgumentException(
+                    "Not a language tag: \"" + languageTag + "\". Use a tag such as en, sv or de-CH.");
+        }
+
+        if (!LocaleNameOrder.hasRulesFor(locale)) {
+            throw new IllegalArgumentException(
+                    "No sort rules for the language \"" + languageTag + "\"");
+        }
+
+        return locale;
     }
 
     /** Standard input for {@value #STANDARD_INPUT}, otherwise the named file. */

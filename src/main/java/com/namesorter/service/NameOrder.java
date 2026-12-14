@@ -19,8 +19,9 @@ import java.util.regex.Pattern;
  *       result does not depend on the input order.</li>
  * </ul>
  *
- * <p>{@link java.text.Collator} is not used because it ignores hyphens: it would sort "El-Sayed"
- * as "ElSayed", after "Elliott".
+ * <p>{@link java.text.Collator} is not used here because it ignores hyphens: it would sort
+ * "El-Sayed" as "ElSayed", after "Elliott". {@link LocaleNameOrder} uses it, for the rules of
+ * one language.
  *
  * <p>The rules are in {@link SortKey}. This class keeps no state, so one instance can be shared
  * and used from several threads.
@@ -62,30 +63,13 @@ public class NameOrder implements KeyedOrder<NameOrder.SortKey> {
                 return result;
             }
 
-            result = compareGivenNames(givenNames, other.givenNames);
+            result = WordLists.compare(givenNames, other.givenNames, String::compareTo);
 
             if (result != 0) {
                 return result;
             }
 
             return fullName.compareToIgnoreCase(other.fullName);
-        }
-
-        private static int compareGivenNames(List<String> first, List<String> second) {
-
-            int namesInBoth = Math.min(first.size(), second.size());
-
-            for (int i = 0; i < namesInBoth; i++) {
-
-                int result = first.get(i).compareTo(second.get(i));
-
-                if (result != 0) {
-                    return result;
-                }
-            }
-
-            // All the given names they share are equal: fewer given names first.
-            return Integer.compare(first.size(), second.size());
         }
     }
 }

@@ -58,6 +58,12 @@ jobs:
           cat common/unsorted-names-list-long.txt | ./name-sorter - sorted-from-stdin.txt > /dev/null
           diff sorted-from-stdin.txt common/expected-names-list-long.txt
 
+      - name: Sort with Swedish rules
+        if: runner.os != 'Windows'
+        run: |
+          ./name-sorter --locale sv src/test/resources/locale/unsorted-names.txt sorted-sv.txt > /dev/null
+          diff sorted-sv.txt src/test/resources/locale/expected-names-sv.txt
+
       - name: Run against the long sample list (Windows launcher)
         if: runner.os == 'Windows'
         shell: pwsh
@@ -83,6 +89,22 @@ jobs:
           $differences = Compare-Object `
             (Get-Content sorted-from-stdin.txt) `
             (Get-Content common\expected-names-list-long.txt) `
+            -SyncWindow 0
+          if ($differences) { $differences | Select-Object -First 10; exit 1 }
+
+      # The = form checks that cmd passes it through %* unchanged.
+      - name: Sort with Swedish rules (Windows launcher)
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: name-sorter.cmd --locale=sv src\test\resources\locale\unsorted-names.txt sorted-sv.txt > nul
+
+      - name: Compare the output sorted with Swedish rules (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $differences = Compare-Object `
+            (Get-Content sorted-sv.txt -Encoding utf8) `
+            (Get-Content src\test\resources\locale\expected-names-sv.txt -Encoding utf8) `
             -SyncWindow 0
           if ($differences) { $differences | Select-Object -First 10; exit 1 }
 

@@ -34,7 +34,12 @@ public class ExternalNameSorter {
     private final Path temporaryParent;
 
     public ExternalNameSorter() {
-        this(new NameOrder(), DEFAULT_CHUNK_SIZE, DEFAULT_MAX_RUNS_PER_MERGE, null);
+        this(new NameOrder());
+    }
+
+    /** Sorts in the given order, with the default chunk size and temporary directory. */
+    public ExternalNameSorter(KeyedOrder<?> order) {
+        this(order, DEFAULT_CHUNK_SIZE, DEFAULT_MAX_RUNS_PER_MERGE, null);
     }
 
     /**
